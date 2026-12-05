@@ -69,6 +69,6 @@ one 512 px PNG (`ic09`), and a bash launcher that adds Homebrew's and uv's folde
 `STEM_REMOVER_OPEN=1`; the server ends with the page (`_watch_pages`). Made locally, it has
 no quarantine flag, so Gatekeeper lets it run; a repo downloaded as a ZIP needs
 `xattr -dr com.apple.quarantine`. It never replaces an app with another bundle id. CI runs
-the tests on `macos-14` and the slow ones weekly there; the conftest has the tests see both
+the tests on `macos-15` and the slow ones weekly there; the conftest has the tests see both
 models (`_every_model`) but test_models.py. The `.sh` files need the executable bit in git:
 Windows doesn't record it (`git add --chmod=+x`).

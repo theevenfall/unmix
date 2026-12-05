@@ -86,7 +86,7 @@ one for the area before changing it, and keep its measurements and dropped ideas
 - Device (`devices.py`): CUDA, then MPS, then CPU; `STEM_REMOVER_DEVICE` forces one.
   BS-RoFormer never runs on MPS (complex STFT): `devices.for_model` sends it to the CPU.
 - macOS (`docs/launcher.md`): Demucs only (`models.available()`); keep Windows-only calls
-  behind `sys.platform`. No one has a Mac: the `macos-14` CI job is the check.
+  behind `sys.platform`. No one has a Mac: the `macos-15` CI job is the check.
 - Demucs must write `--float32 --clip-mode none`; peaks are handled once, after mixing
   (`audio.limit`, `audio.gain_for`).
 - Transposition (`pitch.py`): Rubber Band R2 "crisp" offline with the measured `_LATE_MS` table;
