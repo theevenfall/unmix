@@ -77,6 +77,25 @@
 document.addEventListener('DOMContentLoaded', () => {
   const lines = [];
   const check = (name, ok) => lines.push((ok ? 'PASS ' : 'FAIL ') + name);
+  // A dialog's close event: Chrome fires it with a later frame, drawn in real time, while
+  // --virtual-time-budget runs the page's timers ahead. A timer was no wait for it: under
+  // load the event came after the next step and undid what that step had opened (CI,
+  // ubuntu and macos-15). This waits in message-channel tasks, which don't move virtual
+  // time, until the event has come. Call it before closing; the page's own listeners,
+  // added first, have run once it resolves.
+  const channel = new MessageChannel();
+  const nextTask = () => new Promise(resolve => {
+    channel.port1.onmessage = () => resolve();
+    channel.port2.postMessage(null);
+  });
+  const nextClose = async dialog => {
+    let closed = false;
+    dialog.addEventListener('close', () => { closed = true; }, { once: true });
+    for (let n = 0; !closed; n++) {
+      if (n > 1e6) throw new Error(`no close event from #${dialog.id}`);
+      await nextTask();
+    }
+  };
   const KEY_A = 'y' + 'a'.repeat(64);
   const KEY_B = 'f' + 'b'.repeat(64);
   const KEY_C = 'y' + 'c'.repeat(64);
@@ -817,9 +836,21 @@ document.addEventListener('DOMContentLoaded', () => {
     check('the cover dialog only imports, asking the server nothing',
       pickDialog.open && pickCalls.length === 0 && pickGrid.children.length === 0
       && pickState.textContent === t('pick.import_only'));
+    const pickClosed = nextClose(pickDialog);
     pickDialog.close();
-    await new Promise(resolve => setTimeout(resolve, 0));  // the close event comes as a task
+    await pickClosed;
     // An imported picture: refused unless an image; else cropped square and sent as JPEG.
+    // canvas.toBlob encodes in idle time, which headless Chrome under virtual time grants
+    // late: ~1 s of the budget per picture here, up to 10 s under load (measured), so the
+    // dump came before the checks ended. Here it encodes through toDataURL, the same
+    // encoder, at once.
+    const realToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      const [head, data] = this.toDataURL(type, quality).split(',');
+      const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: head.slice('data:'.length, head.indexOf(';')) });
+      queueMicrotask(() => callback(blob));
+    };
     await pickCover(songA);
     await startCrop(new File(['<svg>'], 'x.svg', { type: 'image/svg+xml' }));
     const refusedCrop = $('cropView').hidden && pickState.textContent === t('crop.bad_file');
@@ -835,6 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return { ok: true, json: async () => ({ ok: true }) };
     };
     await saveCrop();
+    HTMLCanvasElement.prototype.toBlob = realToBlob;
     check('an imported picture is cropped square, centred, and sent as a JPEG through postApi',
       refusedCrop && cropCentred && sent && sent.url === `/api/library/${KEY_A}/cover/upload`
       && sent.image.type === 'image/jpeg' && sent.headers['X-Stem-Remover'] === '1'
@@ -890,8 +922,9 @@ document.addEventListener('DOMContentLoaded', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     const rfAsked = optinDialog.open && optinTitle.textContent === t('optin.roformer_title')
       && optinText.querySelector('h3').textContent === t('legal.models_title') && model === 'htdemucs_6s';
+    const optinClosed = nextClose(optinDialog);
     optinDialog.close();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await optinClosed;
     const rfDeclined = !optinDialog.open && model === 'htdemucs_6s' && ytCalls.length === 0;
     modelRoformer.click();
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -4015,8 +4048,9 @@ document.addEventListener('DOMContentLoaded', () => {
         && !legalText.querySelector('a, img, script') && legalVersion.textContent.includes(LEGAL_VERSION);
     const legalEsc = new Event('cancel', { cancelable: true });
     legalDialog.dispatchEvent(legalEsc);
+    const legalClosed = nextClose(legalDialog);
     legalDialog.close();
-    await new Promise(resolve => setTimeout(resolve, 0));  // the close event comes as a task
+    await legalClosed;
     const legalKeptOpen = legalEsc.defaultPrevented && legalDialog.open && !legalResolved;
     legalAccept.click();
     await legalAsked;
@@ -4047,7 +4081,9 @@ document.addEventListener('DOMContentLoaded', () => {
     for (let i = 0; i < 3; i++) await new Promise(resolve => setTimeout(resolve, 0));
     const demoAsks = demoDialog.open && demoOffer.textContent.includes('github.com')
       && demoOffer.textContent.includes('77 MB') && !demoBox.hidden && !demoGet.disabled;
+    const demoClosed = nextClose(demoDialog);
     demoDecline.click();
+    await demoClosed;
     await demoOffered;
     await new Promise(resolve => setTimeout(resolve, 0));
     const demoDeclined = !demoDialog.open && demoCalls.includes('/api/demo decline');
