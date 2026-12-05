@@ -284,8 +284,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const vocalEq = stripInserts.vocals[1];
     const eqOpen = eqUnit.target === vocalEq && eqUnit.open && $('eqBands').children.length === 7
       && strips.vocals.insertSlots[1].textContent === 'EQ' && $('eqPick_b1').value === 'lowshelf';
-    const curveAgrees = CONTRACT_EQ.every(([settings, probes]) => probes.every(([hz, db]) =>
-      Math.abs(unmixEq.responseDb(unmixEq.sections(settings, 44100), hz, 44100) + settings.output - db) < 1e-6));
+    // Under -120 dB (a notch's exact zero) only silence is compared: its dB is rounding
+    // noise, which differs by CPU. test_inserts.py draws the same line.
+    const curveAgrees = CONTRACT_EQ.every(([settings, probes]) => probes.every(([hz, db]) => {
+      const got = unmixEq.responseDb(unmixEq.sections(settings, 44100), hz, 44100) + settings.output;
+      return db < -120 ? got < -120 : Math.abs(got - db) < 1e-6;
+    }));
     setUnit(eqUnit, { b3_gain: 4.5, b3_type: 'notch' });
     const gainIdle = eqUnit.el.knobs.b3_gain.knob.classList.contains('is-idle');
     $('eqPick_b3').value = 'bell';

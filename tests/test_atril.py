@@ -627,3 +627,22 @@ def test_a_client_that_never_says_hello_stalls_nobody_else(monkeypatch):
             assert time.monotonic() - started < 4
     finally:
         made.set_enabled(False)
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["pc", "Mac-mini-de-Ana.local", "runner-" + "x" * 80 + ".local", "ñandú-" * 20],
+)
+def test_the_ca_names_any_computer_within_a_common_names_64_bytes(host):
+    # A CI Mac's hostname was 68 characters: the CA could not be made (the Atril
+    # did not start).
+    name = certs.ca_common_name(host)
+    assert len(name.encode("utf-8")) <= 64
+    assert name.startswith("unMIX Atril local CA (") and name.endswith(")")
+    x509.NameAttribute(x509.NameOID.COMMON_NAME, name)  # cryptography accepts it
+
+
+def test_a_long_hostname_still_makes_a_ca(monkeypatch):
+    monkeypatch.setattr(socket, "gethostname", lambda: "runner-" + "x" * 80)
+    _, ca_cert = certs._make_ca()
+    assert ca_cert.subject.rfc4514_string()

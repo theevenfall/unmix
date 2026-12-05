@@ -45,6 +45,16 @@ def _find_browser():
 
 
 BROWSER = _find_browser()
+# --use-mock-keychain: a fresh profile on macOS asks the keychain for Chrome's storage
+# key and waits for an answer no one gives (the first macOS run timed out). Other
+# systems ignore it.
+HEADLESS = [
+    "--headless",
+    "--disable-gpu",
+    "--no-first-run",
+    "--mute-audio",
+    "--use-mock-keychain",
+]
 
 
 def _run_harness(profile):
@@ -54,7 +64,7 @@ def _run_harness(profile):
     # larger budget costs nothing on a fast machine.
     result = subprocess.run(
         [
-            BROWSER, "--headless", "--disable-gpu", "--no-first-run", "--mute-audio",
+            BROWSER, *HEADLESS,
             f"--user-data-dir={profile}", "--virtual-time-budget=15000",
             "--dump-dom", HARNESS.as_uri(),
         ],
@@ -383,7 +393,7 @@ def test_the_real_page_runs_under_its_own_csp(tmp_path, monkeypatch):
     try:
         result = subprocess.run(
             [
-                BROWSER, "--headless", "--disable-gpu", "--no-first-run", "--mute-audio",
+                BROWSER, *HEADLESS,
                 f"--user-data-dir={tmp_path / 'profile'}", "--enable-logging=stderr",
                 "--v=0", "--virtual-time-budget=5000", "--dump-dom",
                 f"http://127.0.0.1:{httpd.server_port}/",

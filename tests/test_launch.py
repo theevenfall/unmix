@@ -120,6 +120,8 @@ def test_a_mac_chrome_in_the_users_applications_is_found(tmp_path, monkeypatch):
     (chrome / "Google Chrome").touch()
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(launch.Path, "home", lambda: tmp_path)
+    # Not the machine's own: a Mac runner has Chrome in /Applications.
+    monkeypatch.setattr(launch, "MAC_APPLICATIONS", tmp_path / "system")
     monkeypatch.setattr(launch.shutil, "which", lambda name: None)
     assert launch.find_browser() == str(chrome / "Google Chrome")
 

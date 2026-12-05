@@ -47,7 +47,15 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Inno Setup
         if: runner.os == 'Windows'
-        run: choco install innosetup --version 6.7.3 -y --no-progress
+        # The official installer, pinned (Chocolatey lacks 6.7.3). ISCC is found in
+        # %LOCALAPPDATA%\Programs\Inno Setup 6, where a per-user install puts it.
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/innosetup.exe" \
+            https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe
+          echo "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732  $RUNNER_TEMP/innosetup.exe" \
+            | sha256sum -c -
+          "$RUNNER_TEMP/innosetup.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART //CURRENTUSER
+          ls "$LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe"
       - name: Build
         run: uv run --no-project --with platformdirs python -m scripts.build_installer
 

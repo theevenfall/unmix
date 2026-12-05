@@ -16,6 +16,7 @@ from stem_remover.stems import STEMS
 
 SR = 44_100
 CASES = Path(__file__).parent / "frontend" / "contract_cases.js"
+SILENT_DB = -120  # the harness's curve check draws the same line
 
 
 def _eq(**change):
@@ -72,9 +73,13 @@ def test_the_curve_is_the_pages():
     for settings, probes in cases:
         sections = inserts.eq_sections(settings, SR)
         for hz, db in probes:
-            assert inserts.response_db(sections, hz, SR) + settings[
-                "output"
-            ] == pytest.approx(db, abs=1e-6)
+            got = inserts.response_db(sections, hz, SR) + settings["output"]
+            if db < SILENT_DB:
+                # A notch's centre is an exact zero: its dB is rounding noise, which
+                # differs by CPU (-283 on Apple silicon, -299 on x86). Silence is silence.
+                assert got < SILENT_DB
+            else:
+                assert got == pytest.approx(db, abs=1e-6)
 
 
 @pytest.mark.parametrize("hz", [100, 1000, 12_000, 16_000])

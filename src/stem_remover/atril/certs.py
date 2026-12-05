@@ -98,13 +98,25 @@ def _read_cert(path):
     return x509.load_pem_x509_certificate(path.read_bytes())
 
 
+_CN_MAX_BYTES = 64  # X.520's upper bound for a common name
+
+
+def ca_common_name(host):
+    """The CA's common name, naming the computer (the tablet lists it), cut to fit the
+    64 bytes a common name may hold: a Mac's hostname can be longer than that."""
+    prefix, suffix = "unMIX Atril local CA (", ")"
+    room = _CN_MAX_BYTES - len((prefix + suffix).encode("utf-8"))
+    host = host.encode("utf-8")[:room].decode("utf-8", errors="ignore")
+    return prefix + host + suffix
+
+
 def _make_ca():
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name(
         [
             x509.NameAttribute(NameOID.ORGANIZATION_NAME, "unMIX"),
             x509.NameAttribute(
-                NameOID.COMMON_NAME, f"unMIX Atril local CA ({socket.gethostname()})"
+                NameOID.COMMON_NAME, ca_common_name(socket.gethostname())
             ),
         ]
     )

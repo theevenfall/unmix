@@ -35,6 +35,9 @@ OPEN_ENV = "STEM_REMOVER_OPEN"
 _NAMES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]
 _NAMES += ["chrome", "msedge", "microsoft-edge"]
 _MAC_APPS = ["Google Chrome", "Chromium", "Microsoft Edge"]
+MAC_APPLICATIONS = Path(
+    "/Applications"
+)  # every user's; ~/Applications is checked after
 # The app window opens maximized, not full screen (the
 # preferences or F11 turn full screen on). Chrome honours it when it starts the process.
 APP_WINDOW_FLAGS = ["--start-maximized"]
@@ -72,7 +75,7 @@ def find_browser():
     if sys.platform == "win32":
         candidates = _windows_paths()
     elif sys.platform == "darwin":  # for everyone, or for this user only
-        roots = [Path("/Applications"), Path.home() / "Applications"]
+        roots = [MAC_APPLICATIONS, Path.home() / "Applications"]
         candidates = [
             root / f"{a}.app" / "Contents" / "MacOS" / a
             for a in _MAC_APPS
