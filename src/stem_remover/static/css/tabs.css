@@ -1,0 +1,190 @@
+/* Tab view (js/tabs.js). The sheet is paper-white like a printed tab; the
+   bar being played is shaded and the beat cursor jumps from note to note over it. */
+
+/* alphaTab's own rules. It would write them into <style> elements, which the
+   CSP refuses (js/alphatab_guard.js drops them), so they live here. The font
+   family must be "alphaTab": the name alphaTab gives its first music font. */
+@font-face {
+    font-display: block;
+    font-family: 'alphaTab';
+    src: url('../vendor/alphatab/font/Bravura.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+}
+.at-surface * { cursor: default; vertical-align: top; overflow: visible; }
+.at-surface .at {
+    font-family: 'alphaTab';
+    font-style: normal; font-weight: normal; font-variant: normal;
+    text-transform: none; line-height: 1; font-size: 34px;
+    -webkit-font-smoothing: antialiased;
+    overflow: visible !important;
+}
+.at-surface-svg text { dominant-baseline: alphabetic; white-space: pre; }
+/* Cursors: alphaTab places them (element.style); colors are ours. */
+/* Each look (tabs.js TAB_THEMES, set as data-theme on the view) is a sheet,
+   ink, chord-name colour and cursor colours; alphaTab paints the music itself. */
+.tabs {
+    --sheet: #f4ecd8; --ink: #2e2418; --chord: #9a3f0e;
+    --cursor-bar: rgba(47, 111, 191, 0.14); --cursor-beat: rgba(47, 111, 191, 0.85);
+    --pulse: rgba(47, 111, 191, 0.3);  /* the quarter-note dot: soft, see-through */
+}
+.tabs[data-theme="grey"] { --sheet: #e3e4e6; --ink: #18191c; --chord: #a33c08; }
+.tabs[data-theme="slate"] {
+    --sheet: #33404f; --ink: #f3efe4; --chord: #ffd27a;
+    --cursor-bar: rgba(150, 190, 240, 0.18); --cursor-beat: rgba(170, 205, 250, 0.95);
+    --pulse: rgba(200, 220, 250, 0.35);
+}
+.tabs[data-theme="paper"] { --sheet: #ffffff; --ink: #000000; --chord: #b0520c; }
+/* Three looks for long reading (tabs.js TAB_THEMES): --sheet is the plain colour (under
+   chord names), --sheet-fill the gradient painted behind the music, fixed to the view. */
+.tabs[data-theme="parchment"] {
+    --sheet: #f1e7d2; --ink: #3a2e22; --chord: #9a4a26;
+    --sheet-fill: radial-gradient(ellipse 120% 90% at 50% 35%, #f5edda 0%, #efe4cc 60%, #e4d5b6 100%);
+    --cursor-bar: rgba(166, 106, 46, 0.13); --cursor-beat: rgba(150, 86, 30, 0.8); --pulse: rgba(150, 86, 30, 0.3);
+}
+.tabs[data-theme="midnight"] {
+    --sheet: #20252d; --ink: #e6e0d4; --chord: #f0c674;
+    --sheet-fill: linear-gradient(180deg, #252b34 0%, #1f242b 55%, #1b1f26 100%);
+    --cursor-bar: rgba(240, 198, 116, 0.1); --cursor-beat: rgba(240, 198, 116, 0.85); --pulse: rgba(240, 198, 116, 0.35);
+}
+.tabs[data-theme="sage"] {
+    --sheet: #d9e3d2; --ink: #22302a; --chord: #8f3f22;
+    --sheet-fill: linear-gradient(180deg, #e0e8d9 0%, #d6e0cf 50%, #ccd8c4 100%);
+    --cursor-bar: rgba(60, 110, 90, 0.13); --cursor-beat: rgba(40, 95, 75, 0.8); --pulse: rgba(40, 95, 75, 0.3);
+}
+/* "From the theme": the page theme's own (styles.css --tab-*). */
+.tabs[data-theme="theme"] {
+    --sheet: var(--tab-sheet); --ink: var(--tab-ink); --chord: var(--tab-chord);
+    --cursor-bar: var(--tab-cursor-bar); --cursor-beat: var(--tab-cursor-beat); --pulse: var(--tab-pulse);
+}
+.at-cursor-bar { background: var(--cursor-bar); }
+.at-cursor-beat { background: var(--cursor-beat); width: 3px; }
+/* The line can be turned off (preferences): hidden, not removed. */
+.tabs.no-line .at-cursor-beat { visibility: hidden; }
+/* The quarter-note dot (tabs.js drawTabPulse), placed with element.style. Still, no
+   animation (motion made the user dizzy): a firm core in the line's colour inside a faint
+   halo, so it reads as a mark rather than a blot. */
+.tabs__pulse { position: absolute; z-index: 3; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+    background: color-mix(in srgb, var(--cursor-beat) 75%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cursor-beat) 16%, transparent);
+    pointer-events: none; }
+.tabs__pulse[hidden] { display: none; }
+/* Big: three times the size, centred on the tab staff and drawn behind it (the
+   scroll is its own stacking context, so -1 is above its background, under the sheet).
+   A glow with no edge: strongest at the note, fading out before the circle ends, so the
+   numbers over it keep their contrast and no hard rim catches the eye. */
+.tabs__pulse--big { z-index: -1; width: 30px; height: 30px; margin: -15px 0 0 -15px; box-shadow: none;
+    background: radial-gradient(circle closest-side,
+        color-mix(in srgb, var(--cursor-beat) 60%, transparent) 0%,
+        color-mix(in srgb, var(--cursor-beat) 38%, transparent) 45%,
+        color-mix(in srgb, var(--cursor-beat) 12%, transparent) 78%,
+        transparent 100%); }
+.at-selection div { background: var(--cursor-bar); }
+.at-highlight * { fill: var(--cursor-beat); stroke: var(--cursor-beat); }
+
+/* --- The view: replaces the console in the mix window -------------------- */
+.tabs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tabs__bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px;
+    background: var(--panel-2); border-bottom: 1px solid var(--edge);
+}
+.tabs__nudge { display: flex; align-items: center; gap: 2px; }
+.tabs__step { min-width: 24px; padding: 0 5px; font-size: 14px; }
+/* One row: the mode, the synchronising group set apart by lines, and on the right
+   Acordes, Importar tablatura and the "more" menu, last. */
+.tabs__bar { gap: 6px; }
+.tabs__sep { width: 1px; height: 18px; margin: 0 4px; background: var(--edge); }
+.tabs__sync { display: flex; align-items: center; gap: 6px; }
+.tabs__mode { max-width: 150px; }
+/* The "more" menu: a small panel under its button. */
+.tabs__more { position: relative; }
+.tabs__more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; padding: 0 10px; }
+.tabs__more > summary::-webkit-details-marker { display: none; }
+.tabs__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; display: grid; gap: 4px; min-width: 190px;
+    padding: 6px; background: var(--panel-2); border: 1px solid var(--edge); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.tabs__menu .btn { text-align: left; }
+/* Transposing the tab: − value +; the value, lit while transposed, goes back to as written. */
+.tabs__transpose { display: flex; align-items: center; gap: 2px; }
+.tabs__transpose-label { margin-right: 4px; font-size: 11px; color: var(--text-dim); }
+.tabs__transpose-value { min-width: 40px; padding: 0 5px; font-family: var(--mono); font-size: 11px; }
+.tabs__transpose-value.is-on { color: var(--text-bright); border-color: var(--primary); }
+.tabs__tuning { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs__tuning.is-on { color: var(--text-bright); border-color: var(--primary); }
+/* The Afinación dialog (tabs.js "The Afinación dialog"): the setup as label | control rows,
+   then the strings as a column of tuning pegs: number, -, the note on a small LCD, +, what
+   the file had there. The LCD's colours are the counter's, so it follows the theme. */
+.tuning { width: min(460px, calc(100vw - 32px)); }
+.tuning__setup { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.tuning__setup .tuning__field { display: contents; }
+.tuning__field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tuning__label { font-size: 12px; color: var(--text-dim); }
+.tuning__setup .presets__select { min-height: 28px; width: 100%; min-width: 0; }
+.tuning__setup .segmented { justify-self: start; }
+.tuning__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tuning__all { display: flex; align-items: center; gap: 2px; }
+.tuning__all .tuning__label { margin-right: 4px; }
+.tuning__strings { display: grid; gap: 4px; margin: 2px 0; padding: 0; list-style: none; }
+.tuning__string { display: grid; grid-template-columns: 18px auto 64px auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.tuning__num { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: right; padding-right: 4px; }
+.tuning__note { display: block; padding: 3px 0; border-radius: var(--radius); text-align: center;
+    font-family: var(--mono); font-size: 15px; font-weight: 500; line-height: 1.2;
+    color: var(--lcd-text); background: var(--lcd-bg); text-shadow: var(--lcd-glow); }
+.tuning__note.is-changed { color: var(--highlight); box-shadow: inset 0 0 0 1px var(--highlight); }
+.tuning__was { padding-left: 8px; font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tuning__warn { color: var(--warn); }
+.tabs__nudge-value {
+    min-width: 70px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+}
+.tabs__folder {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px;
+    border-bottom: 1px solid var(--edge); font-size: 12px;
+}
+.tabs__folder .field { flex: 1 1 320px; min-width: 200px; }
+.tabs__folder-info { color: var(--text-dim); }
+.tabs__folder-info.is-error { color: var(--error); }
+.tabs__suggest { padding: 0 10px 8px; font-size: 12px; color: var(--text-dim); }
+.tabs__suggest-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.tabs__suggest-list .btn { text-align: left; }
+.tabs__status { margin: 0; padding: 6px 10px; font-size: 12px; color: var(--text-dim); }
+.tabs__status:empty { display: none; }
+.tabs__status.is-error { color: var(--error); }
+/* The status line and the tabs offered under it: minimised, one line (cut
+   short) and the offers hidden; the button puts them back at any time. */
+.tabs__notice-head { display: flex; align-items: flex-start; gap: 6px; }
+.tabs__notice-head .tabs__status { flex: 1 1 auto; min-width: 0; }
+.tabs__notice-toggle { flex: none; margin: 3px 10px 0 auto; min-width: 26px; }
+.tabs__notice.is-min .tabs__status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs__notice.is-min .tabs__suggest { display: none; }
+/* Each side scrolls by itself (alphaTab keeps the bar played in view): they
+   need a height of their own, about four systems of four bars. Split, the
+   two sides share the width, a line between them. */
+.tabs__panes { display: flex; height: 70vh; min-height: 360px; }
+/* A side: its track's list over its sheet, so each list sits above its own tab. */
+.tabs__col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.tabs__col + .tabs__col { border-left: 2px solid var(--edge); }
+/* The lyrics on the left (tabs.js "The lyrics as a side"): the right column goes first. */
+.tabs__panes.is-lyrics-left > .tabs__col + .tabs__col { order: -1; border-left: 0; border-right: 2px solid var(--edge); }
+.tabs__col[hidden] { display: none; }
+.tabs__pick { display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+    background: var(--panel-2); border-bottom: 1px solid var(--edge); }
+.tabs__pick .presets__select { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.tabs__scroll {
+    position: relative; isolation: isolate; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    background: var(--sheet-fill, var(--sheet)); color: var(--ink);
+}
+.tabs__sheet { padding: 6px 0 24px; }
+/* A beat armed for an anchor (tabs.js "Anchoring by hand"): placed with element.style. */
+.tabs__arm { position: absolute; width: 6px; border-radius: 3px; pointer-events: none; opacity: 0;
+    background: var(--chord-hi); }
+.tabs__arm.is-armed { opacity: 0.85; animation: anchor-armed 0.7s ease-in-out infinite alternate; }
+.tabs__arm.is-anchored { opacity: 0; transition: opacity 0.7s ease-out; }
+/* Chord names over the bars (tabs.js drawTabChords): placed with element.style. */
+.tabs__chords { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.tabs__chord {
+    position: absolute; white-space: nowrap; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    line-height: 14px; padding: 0 2px; color: var(--chord); background: var(--sheet);  /* readable over alphaTab's own text */
+}
+/* When the page fits the window, the sheets fill what the mix window has. */
+@media (min-height: 560px) and (min-width: 1200px) {
+    .tabs__panes { height: auto; flex: 1 1 0; }
+}

@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- The app window's title bar takes this colour (core.js renderAppTheme sets the theme's) -->
+    <meta name="theme-color" id="themeColor" content="#1e2227">
+    <title>{{ app_title }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/unmix.svg') }}">
+    <!-- IBM Plex served by the app itself: no third-party requests, works offline. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tabs.css') }}">
+</head>
+<body>
+{# The album a thank-you buys (the donate dialog and the preferences' Programa page) #}
+{% set donate_url = 'https://theevenfall.bandcamp.com/album/the-waiting-room' %}
+<!-- Text comes from static/js/i18n.js by its data-i18n key; the Spanish here is
+     only what shows before the script runs. -->
+<div class="app">
+
+    <!-- Toolbar: name, the clock, the song's waveform, the views, preferences -->
+    <header class="toolbar">
+        <!-- Brand and clock, as wide as the songs column: the waveform starts where the faders do -->
+        <div class="toolbar__left">
+            <div class="toolbar__brand">
+                <!-- The logo (styles.css "Logos"): the same in every theme, in blue and gold;
+                     the name is read by screen readers -->
+                <h1 class="brand"><span class="visually-hidden">unMIX</span>
+                    <svg class="brand__logo" viewBox="0 0 101 30" aria-hidden="true">
+                        <!-- Five faders: silver and blue lines in turn, gold knobs (splash.py LOGO_RECTS too) -->
+                        <rect class="logo__ink" x="2" y="2" width="2" height="26"/>
+                        <rect class="logo__accent" x="0" y="8" width="6" height="4"/>
+                        <rect class="logo__ink logo__ink--alt" x="8.5" y="2" width="2" height="26"/>
+                        <rect class="logo__accent" x="6.5" y="18" width="6" height="4"/>
+                        <rect class="logo__ink" x="15" y="2" width="2" height="26"/>
+                        <rect class="logo__accent" x="13" y="12" width="6" height="4"/>
+                        <rect class="logo__ink logo__ink--alt" x="21.5" y="2" width="2" height="26"/>
+                        <rect class="logo__accent" x="19.5" y="5" width="6" height="4"/>
+                        <rect class="logo__ink" x="28" y="2" width="2" height="26"/>
+                        <rect class="logo__accent" x="26" y="15" width="6" height="4"/>
+                        <text class="logo__word" x="39" y="22"><tspan class="logo__un">UN</tspan>MIX</text>
+                    </svg>
+                </h1>
+                <!-- A thank-you (core.js "Donate"): opens the donate dialog -->
+                <button id="donateBtn" class="brand__donate" type="button" aria-haspopup="dialog"
+                        data-i18n="donate.button" data-i18n-title="donate.button_title">donar</button>
+            </div>
+            <!-- The counter (styles.css "The counter"): the time over its total, the bar and beat
+                 beside it, the song's progress along its foot -->
+            <div class="lcd">
+                <div class="lcd__main">
+                    <output id="playerTime" class="lcd__time" data-ghost="8:88.8">0:00.0</output>
+                    <span class="lcd__line"><span class="lcd__of" data-i18n="player.of">de</span>
+                        <span id="playerTotal" class="lcd__total"></span></span>
+                </div>
+                <div class="lcd__bar">
+                    <span class="lcd__label" data-i18n="player.bar_label">COMPÁS</span>
+                    <output id="playerBar" class="lcd__barnum" data-ghost="888.8">–</output>
+                </div>
+                <span class="lcd__progress" aria-hidden="true"><span id="playerProgress" class="lcd__fill"></span></span>
+            </div>
+        </div>
+        <!-- The song heard: where it is and its chord; which view sits beside the console -->
+        <div class="toolbar__cell toolbar__now">
+            <!-- The song heard: its waveform (title faint inside), parts and status -->
+            <section id="player" class="stage" aria-label="Escuchar" data-i18n-aria-label="player.region"
+                     data-i18n-title="player.shortcuts">
+                <div class="clip">
+                    <div id="wave" class="clip__wave" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                         aria-label="Posición" data-i18n-aria-label="player.position" data-i18n-title="player.wave_title">
+                        <canvas id="waveCanvas"></canvas>
+                        <div class="clip__label" aria-hidden="true"><span id="playerTitle" class="clip__title"></span>
+</div>
+                        <button id="playerClose" class="clip__close clip__close--over" type="button" aria-label="Cerrar la vista previa"
+                                data-i18n-aria-label="player.close">×</button>
+                        <div id="waveRuler" class="clip__ruler" aria-hidden="true"></div>
+                        <button id="waveZoom" class="clip__zoom" type="button" hidden
+                                data-i18n-title="player.zoom_reset" data-i18n-aria-label="player.zoom_reset">×1</button>
+                        <p id="playerEmpty" class="clip__empty" data-i18n="player.empty">Tocá ▶ en una canción separada para escucharla acá.</p>
+                    </div>
+                    <div id="waveSections" class="clip__sections" role="group" aria-label="Partes de la canción"
+                         data-i18n-aria-label="sections.group" hidden></div>
+                </div>
+                <span id="playerStatus" class="player__status" role="status" aria-live="polite"></span>
+            </section>
+        </div>
+        <div class="toolbar__cell">
+            <button id="sectionsBtn" class="seg wave-toggle" type="button" aria-pressed="false"
+                    data-i18n="sections.toggle" data-i18n-title="sections.toggle_title">SECCIONES</button>
+            <div class="segmented segmented--inline views__switch" role="group" aria-label="Vista"
+                 data-i18n-aria-label="views.group">
+                <button id="chordViewBtn" class="seg" type="button" aria-pressed="false"
+                        data-i18n="sheet.view" data-i18n-title="sheet.view_title">ACORDES</button>
+                <button id="tabViewBtn" class="seg" type="button" aria-pressed="true"
+                        data-i18n="tabs.view" data-i18n-title="tabs.view_title">TAB</button>
+                <button id="lyricsViewBtn" class="seg" type="button" aria-pressed="false"
+                        data-i18n="lyrics.view" data-i18n-title="lyrics.view_title">LETRA</button>
+            </div>
+            <!-- The side panel (search and new songs), and the export dialog -->
+            <button id="topSideBtn" class="seg toolbar__search" type="button" aria-expanded="false"
+                    aria-controls="sideBody"><span data-i18n="side.label">BUSCAR</span>
+                <span id="topSideCount" class="toolbar__count" hidden></span></button>
+            <button id="exportBtn" class="btn toolbar__export" type="button" disabled aria-haspopup="dialog"
+                    data-i18n="export.open">Exportar…</button>
+        </div>
+        <div class="toolbar__cell">
+            <button id="settingsBtn" class="toolbar__gear" type="button" aria-haspopup="dialog"
+                    aria-label="Preferencias" data-i18n-aria-label="prefs.open" data-i18n-title="prefs.open">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+            </button>
+            <!-- Quit (core.js quitApp): stops unMIX's server and closes this window -->
+            <button id="quitBtn" class="toolbar__gear toolbar__quit" type="button"
+                    aria-label="Cerrar unMIX" data-i18n-aria-label="quit.button" data-i18n-title="quit.title">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 3v8M7.1 6.3a7 7 0 1 0 9.8 0"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- The speed trainer's settings (metronome.js): opened from Entrenar -->
+    <dialog id="trainerDialog" class="prefs dialog" aria-labelledby="trainerTitle">
+        <div class="prefs__head">
+            <h2 id="trainerTitle" class="prefs__title" data-i18n="trainer.dialog_title">Entrenar</h2>
+            <button id="trainerClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section">
+            <p class="prefs__line prefs__dim" data-i18n="trainer.hint">Repite el loop y sube el tempo cada tantas vueltas, hasta el tope. Sin loop marcado, toma los próximos 8 segundos.</p>
+            <div class="trainer__opts" role="group" aria-label="Opciones del entrenador" data-i18n-aria-label="trainer.options">
+                <label class="trainer__opt"><span data-i18n="trainer.from">desde</span>
+                    <select id="trainerFrom" data-i18n-title="trainer.from_title"></select></label>
+                <label class="trainer__opt"><span data-i18n="trainer.step">paso</span>
+                    <select id="trainerStep" data-i18n-title="trainer.step_title"></select></label>
+                <label class="trainer__opt"><span data-i18n="trainer.reps">vueltas</span>
+                    <select id="trainerReps" data-i18n-title="trainer.reps_title"></select></label>
+                <label class="trainer__opt"><span data-i18n="trainer.to">hasta</span>
+                    <select id="trainerTo" data-i18n-title="trainer.to_title"></select></label>
+            </div>
+        </section>
+        <div class="dialog__foot">
+            <button id="trainerCancel" class="btn" type="button" data-i18n="dialog.cancel">Cancelar</button>
+            <button id="trainerStart" class="btn btn--primary" type="button">Empezar</button>
+        </div>
+    </dialog>
+
+    <!-- A track's tuning (tabs.js "The Afinación dialog"): instrument, strings, preset, each string -->
+    <dialog id="tuningDialog" class="prefs dialog tuning" aria-labelledby="tuningTitle">
+        <div class="prefs__head">
+            <h2 id="tuningTitle" class="prefs__title" data-i18n="tabs.tuning_dialog_title">AFINACIÓN</h2>
+            <button id="tuningClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section tuning__setup">
+            <label class="tuning__field"><span class="tuning__label" data-i18n="tabs.tuning_track">Pista</span>
+                <select id="tuningTrack" class="presets__select" aria-label="Pista" data-i18n-aria-label="tabs.tuning_track"></select></label>
+            <div class="tuning__field"><span class="tuning__label" data-i18n="tabs.tuning_instrument">Instrumento</span>
+                <div class="segmented segmented--inline" role="group" aria-label="Instrumento" data-i18n-aria-label="tabs.tuning_instrument">
+                    <button id="tuningGuitar" class="seg" type="button" aria-pressed="false" data-i18n="tabs.tuning_guitar">GUITARRA</button>
+                    <button id="tuningBass" class="seg" type="button" aria-pressed="false" data-i18n="tabs.tuning_bass">BAJO</button>
+                </div></div>
+            <div class="tuning__field"><span class="tuning__label" data-i18n="tabs.tuning_strings">Cuerdas</span>
+                <div id="tuningCounts" class="segmented segmented--inline" role="group" aria-label="Cuerdas"
+                     data-i18n-aria-label="tabs.tuning_strings"></div></div>
+            <label class="tuning__field"><span class="tuning__label" data-i18n="tabs.tuning_preset">Afinación</span>
+                <select id="tuningPreset" class="presets__select tuning__preset" aria-label="Afinación"
+                        data-i18n-aria-label="tabs.tuning_preset"></select></label>
+        </section>
+        <section class="prefs__section">
+            <div class="tuning__head">
+                <span class="tuning__label" data-i18n="tabs.tuning_by_string">Cuerda por cuerda, de la más aguda a la más grave</span>
+                <div class="tuning__all" role="group" aria-label="Todas las cuerdas" data-i18n-aria-label="tabs.tuning_all">
+                    <span class="tuning__label" data-i18n="tabs.tuning_all_label">Todas</span>
+                    <button id="tuningAllDown" class="btn btn--small tabs__step" type="button" aria-label="down"
+                            data-i18n-aria-label="tabs.tuning_all_down" data-i18n-title="tabs.tuning_all_down">−</button>
+                    <button id="tuningAllUp" class="btn btn--small tabs__step" type="button" aria-label="up"
+                            data-i18n-aria-label="tabs.tuning_all_up" data-i18n-title="tabs.tuning_all_up">+</button>
+                </div>
+            </div>
+            <ol id="tuningStrings" class="tuning__strings"></ol>
+            <p class="prefs__line prefs__dim" data-i18n="tabs.tuning_hint">Las notas suenan igual: se reacomodan para esta afinación.</p>
+        </section>
+        <section class="prefs__section">
+            <div class="tuning__field"><span class="tuning__label" data-i18n="tabs.tuning_song_shift">Transponer la canción (todas las pistas)</span>
+                <div class="tabs__transpose" role="group" aria-label="Transponer la tablatura" data-i18n-aria-label="tabs.transpose">
+                    <button id="tuningShiftDown" class="btn btn--small tabs__step" type="button" aria-label="down"
+                            data-i18n-aria-label="tabs.transpose_down" data-i18n-title="tabs.transpose_down">−</button>
+                    <button id="tuningShift" class="btn btn--small tabs__transpose-value" type="button"
+                            data-i18n-title="tabs.tuning_shift_reset">±0</button>
+                    <button id="tuningShiftUp" class="btn btn--small tabs__step" type="button" aria-label="up"
+                            data-i18n-aria-label="tabs.transpose_up" data-i18n-title="tabs.transpose_up">+</button>
+                </div></div>
+            <p id="tuningUnplaced" class="prefs__line tuning__warn" role="status" hidden></p>
+        </section>
+        <div class="dialog__foot">
+            <button id="tuningReset" class="btn" type="button" data-i18n="tabs.tuning_reset"
+                    data-i18n-title="tabs.tuning_reset_title">Como está escrita</button>
+            <span class="spacer"></span>
+            <button id="tuningDone" class="btn btn--primary" type="button" data-i18n="tabs.tuning_done">Listo</button>
+        </div>
+    </dialog>
+
+    <!-- A YouTube download failed: fetch a newer yt-dlp? (core.js "yt-dlp") -->
+    <dialog id="ytdlpDialog" class="prefs dialog" aria-labelledby="ytdlpTitle">
+        <div class="prefs__head">
+            <h2 id="ytdlpTitle" class="prefs__title" data-i18n="ytdlp.offer_title">¿ACTUALIZAR YT-DLP?</h2>
+            <button id="ytdlpDialogClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section">
+            <p id="ytdlpOffer" class="prefs__line"></p>
+            <p id="ytdlpDialogStatus" class="prefs__line prefs__dim" role="status" hidden></p>
+        </section>
+        <div class="dialog__foot">
+            <button id="ytdlpDialogCancel" class="btn" type="button" data-i18n="ytdlp.not_now">Ahora no</button>
+            <button id="ytdlpDialogRestart" class="btn btn--primary" type="button" data-i18n="ytdlp.restart" hidden>Cerrar unMIX</button>
+            <button id="ytdlpDialogUpdate" class="btn btn--primary" type="button" data-i18n="ytdlp.update">Actualizar yt-dlp</button>
+        </div>
+    </dialog>
+
+    <!-- A thank-you: unMIX is free; buying the album on Bandcamp supports it (core.js "Donate") -->
+    <dialog id="donateDialog" class="prefs dialog dialog--donate" aria-labelledby="donateTitle">
+        <div class="prefs__head">
+            <h2 id="donateTitle" class="prefs__title" data-i18n="donate.title">APOYAR UNMIX</h2>
+            <button id="donateClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section donate">
+            <img class="donate__cover" src="{{ url_for('static', filename='img/the-waiting-room.jpg') }}" width="160" height="160"
+                 alt="Tapa de The Waiting Room" data-i18n-alt="donate.cover_alt">
+            <div class="donate__text">
+                <p class="prefs__line" data-i18n="donate.text">unMIX se hizo sin fines de lucro y es gratis. Si te sirve y querés agradecer el trabajo, podés comprar mi disco, The Waiting Room de The Evenfall, en Bandcamp.</p>
+                <p class="prefs__desc" data-i18n="donate.note">La compra se hace en Bandcamp, en tu navegador: unMIX no ve ni guarda ningún dato tuyo.</p>
+            </div>
+        </section>
+        <div class="dialog__foot">
+            <button id="donateCancel" class="btn" type="button" data-i18n="donate.not_now">Ahora no</button>
+            <a id="donateLink" class="btn btn--primary" href="{{ donate_url }}" target="_blank" rel="noopener noreferrer"
+               data-i18n="donate.buy">Comprar el disco en Bandcamp</a>
+        </div>
+    </dialog>
+
+    <!-- The legal notice (core.js "Legal notice", LEGAL.md): asked for before first use, and
+         whenever it changes; the preferences' Programa page opens it again to read -->
+    <dialog id="legalDialog" class="prefs dialog dialog--help" aria-labelledby="legalTitle">
+        <div class="prefs__head">
+            <h2 id="legalTitle" class="prefs__title" data-i18n="legal.title">AVISO LEGAL</h2>
+            <button id="legalClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <p id="legalFirst" class="prefs__line legal__first" data-i18n="legal.first" hidden>Antes de usar UnMIX, leé este aviso. Para seguir, tenés que aceptarlo.</p>
+        <div id="legalText" class="help__body legal" tabindex="0"></div>
+        <p id="legalVersion" class="prefs__desc legal__version"></p>
+        <div class="dialog__foot">
+            <button id="legalDecline" class="btn" type="button" data-i18n="legal.decline" hidden>No acepto: cerrar UnMIX</button>
+            <button id="legalAccept" class="btn btn--primary" type="button" data-i18n="legal.accept" hidden>Leí y acepto</button>
+        </div>
+    </dialog>
+
+    <!-- What is off until its notice is accepted here: YouTube (LEGAL.md 7), BS-RoFormer SW,
+         Beat This! and MMS (LEGAL.md 9) (core.js "Consents") -->
+    <dialog id="optinDialog" class="prefs dialog dialog--help" aria-labelledby="optinTitle">
+        <div class="prefs__head">
+            <h2 id="optinTitle" class="prefs__title"></h2>
+            <button id="optinDialogClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <p class="prefs__line legal__first" data-i18n="optin.lead">Para activarlo, leé y aceptá esto:</p>
+        <div id="optinText" class="help__body legal" tabindex="0"></div>
+        <p id="optinStatus" class="prefs__line is-error" role="status" hidden></p>
+        <div class="dialog__foot">
+            <button id="optinCancel" class="btn" type="button" data-i18n="optin.cancel">Ahora no</button>
+            <button id="optinAccept" class="btn btn--primary" type="button" data-i18n="optin.accept">Leí y acepto: activar</button>
+        </div>
+    </dialog>
+
+    <!-- The demo song: offered once to an empty library (app/core.js "Demo song") -->
+    <dialog id="demoDialog" class="prefs dialog" aria-labelledby="demoTitle">
+        <div class="prefs__head">
+            <h2 id="demoTitle" class="prefs__title" data-i18n="demo.title">CANCIÓN DE DEMOSTRACIÓN</h2>
+            <button id="demoDialogClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section">
+            <p id="demoOffer" class="prefs__line"></p>
+            <p class="prefs__desc" data-i18n="demo.licence">© The Evenfall, todos los derechos reservados: solo para practicar dentro de UnMIX (DEMO-LICENSE.md).</p>
+            <p id="demoDialogStatus" class="prefs__line" role="status" hidden></p>
+        </section>
+        <div class="dialog__foot">
+            <button id="demoDecline" class="btn" type="button" data-i18n="demo.decline">No, gracias</button>
+            <button id="demoAccept" class="btn btn--primary" type="button" data-i18n="demo.accept">Descargar</button>
+        </div>
+    </dialog>
+
+    <!-- Atril: how it works, the address, and what to do when it fails (app/atril.js) -->
+    <dialog id="atrilHelpDialog" class="prefs dialog dialog--help" aria-labelledby="atrilHelpTitle">
+        <div class="prefs__head">
+            <h2 id="atrilHelpTitle" class="prefs__title" data-i18n="atril.help_title">ATRIL: CÓMO FUNCIONA</h2>
+            <button id="atrilHelpClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <div class="help__body">
+            <section class="prefs__section">
+                <p id="atrilHelpNow" class="prefs__line prefs__code"></p>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_what_title">QUÉ ES</h3>
+                <p class="prefs__line" data-i18n="atril.help_what"></p>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_setup_title">LA PRIMERA VEZ</h3>
+                <ol class="help__steps">
+                    <li class="prefs__line" data-i18n="atril.help_setup_1"></li>
+                    <li class="prefs__line" data-i18n="atril.help_setup_2"></li>
+                    <li class="prefs__line" data-i18n="atril.help_setup_3"></li>
+                    <li class="prefs__line" data-i18n="atril.help_setup_4"></li>
+                </ol>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_address_title">LA DIRECCIÓN (IP)</h3>
+                <p class="prefs__line" data-i18n="atril.help_address"></p>
+                <p class="prefs__line" data-i18n="atril.help_address_moved"></p>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_reserve_title">PARA QUE NO CAMBIE: RESERVAR LA DIRECCIÓN</h3>
+                <p class="prefs__line" data-i18n="atril.help_reserve"></p>
+                <ol class="help__steps">
+                    <li class="prefs__line" data-i18n="atril.help_reserve_1"></li>
+                    <li class="prefs__line" data-i18n="atril.help_reserve_2"></li>
+                    <li id="atrilHelpReserve" class="prefs__line"></li>
+                    <li class="prefs__line" data-i18n="atril.help_reserve_4"></li>
+                </ol>
+                <p class="prefs__line prefs__dim" data-i18n="atril.help_reserve_note"></p>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_network_title">EL MENÚ «RED»</h3>
+                <p class="prefs__line" data-i18n="atril.help_network"></p>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_trouble_title">SI ALGO FALLA</h3>
+                <ul class="help__steps">
+                    <li class="prefs__line" data-i18n="atril.help_trouble_slow"></li>
+                    <li class="prefs__line" data-i18n="atril.help_trouble_half"></li>
+                    <li class="prefs__line" data-i18n="atril.help_trouble_unpaired"></li>
+                    <li class="prefs__line" data-i18n="atril.help_trouble_private"></li>
+                    <li class="prefs__line" data-i18n="atril.help_trouble_firewall"></li>
+                </ul>
+            </section>
+            <section class="prefs__section">
+                <h3 class="strip__section" data-i18n="atril.help_safety_title">SEGURIDAD</h3>
+                <p class="prefs__line" data-i18n="atril.help_safety"></p>
+            </section>
+        </div>
+        <div class="dialog__foot">
+            <button id="atrilHelpOk" class="btn btn--primary" type="button" data-i18n="atril.help_ok">Entendido</button>
+        </div>
+    </dialog>
+
+    <!-- Exportar…: the library as a grid, a tick and settings per song or one row for all (console.js) -->
+    <dialog id="exportDialog" class="prefs dialog dialog--export" aria-labelledby="exportTitle">
+        <div class="prefs__head">
+            <h2 id="exportTitle" class="prefs__title" data-i18n="export.dialog_title">Exportar</h2>
+            <button id="exportClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section export__top">
+            <div class="segmented segmented--inline" role="group" aria-label="Qué exportar" data-i18n-aria-label="console.export_what">
+                <button id="exportMix" class="seg" type="button" aria-pressed="true" data-i18n="console.export_mix">Mezcla</button>
+                <button id="exportStems" class="seg" type="button" aria-pressed="false" data-i18n="console.export_stems">Stems</button>
+            </div>
+            <div class="segmented segmented--inline" role="group" aria-label="Ajustes" data-i18n-aria-label="export.scope">
+                <button id="exportGlobal" class="seg" type="button" aria-pressed="true" data-i18n="export.global">Iguales para todas</button>
+                <button id="exportEach" class="seg" type="button" aria-pressed="false" data-i18n="export.each">Por canción</button>
+            </div>
+            <p class="prefs__line prefs__dim" data-i18n="export.format_note">MP3 320, en un ZIP.</p>
+            <!-- The songs' inserts (EQ, COMP, LIMITER) go into the files as heard, unless unticked -->
+            <label class="prefs__choice export__fx" data-i18n-title="export.inserts_title">
+                <input id="exportFx" type="checkbox" checked>
+                <span data-i18n="export.inserts">Con los inserts (EQ, COMP, LIMITER), como se escuchan</span></label>
+        </section>
+        <div id="exportSummary" class="xgrid"></div>
+        <p id="exportProblemLine" class="prefs__line is-error" hidden></p>
+        <div class="dialog__foot">
+            <span id="exportCount" class="export__count"></span>
+            <button id="exportCancel" class="btn" type="button" data-i18n="dialog.cancel">Cancelar</button>
+            <button id="exportGo" class="btn btn--primary" type="button">Exportar</button>
+        </div>
+    </dialog>
+
+    <!-- Preferences: language, where songs are separated, the program, the shortcuts -->
+    <dialog id="pickDialog" class="prefs dialog dialog--pick" aria-labelledby="pickTitle">
+        <div class="prefs__head">
+            <h2 id="pickTitle" class="prefs__title">Elegir</h2>
+            <button id="pickClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section">
+            <p id="pickState" class="prefs__line prefs__dim" role="status"></p>
+            <div id="pickGrid" class="pick__grid" hidden></div>
+            <!-- An image from this computer, cropped here (songs.js "Importing a picture") -->
+            <div class="pick__import">
+                <button id="pickImport" class="btn btn--small" type="button" data-i18n="pick.import">Importar una imagen…</button>
+                <input id="pickFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
+            <div id="cropView" class="crop" hidden>
+                <p class="prefs__line prefs__dim" data-i18n="crop.hint">Arrastrá el recuadro para moverlo y sus esquinas para cambiar el tamaño.</p>
+                <canvas id="cropCanvas" class="crop__canvas"></canvas>
+                <label id="cropLogoRow" class="prefs__choice crop__logo"><input id="cropLogo" type="checkbox">
+                    <span data-i18n="crop.logo">Es un logo (se guarda con fondo transparente, sin recortar en cuadrado)</span></label>
+                <div class="crop__foot">
+                    <button id="cropBack" class="btn" type="button" data-i18n="crop.back">Volver</button>
+                    <button id="cropSave" class="btn btn--primary" type="button" data-i18n="crop.save">Usar este recorte</button>
+                </div>
+            </div>
+        </section>
+    </dialog>
+    <!-- A browser with none of the page's settings: the sessions kept (session.js "Backup") -->
+    <dialog id="backupDialog" class="prefs dialog" aria-labelledby="backupDialogTitle">
+        <div class="prefs__head">
+            <h2 id="backupDialogTitle" class="prefs__title" data-i18n="backup.offer_title">TUS AJUSTES EN EL SERVIDOR</h2>
+        </div>
+        <section class="prefs__section">
+            <p class="prefs__line prefs__dim" data-i18n="backup.offer">Este navegador no tiene ajustes de unMIX. El servidor guarda estas sesiones: traé una o empezá una nueva.</p>
+            <ul id="backupChoices" class="backup__list"></ul>
+            <div class="field-row">
+                <button id="backupStartNew" class="btn" type="button" data-i18n="backup.start_new">Empezar una nueva</button>
+            </div>
+        </section>
+    </dialog>
+    <!-- A list with changes not saved, and another picked (songs.js askListChanges) -->
+    <dialog id="listChangesDialog" class="prefs dialog" aria-labelledby="listChangesTitle">
+        <form method="dialog">
+            <div class="prefs__head">
+                <h2 id="listChangesTitle" class="prefs__title" data-i18n="playlist.changes_title">¿GUARDAR LOS CAMBIOS?</h2>
+            </div>
+            <section class="prefs__section">
+                <p id="listChangesText" class="prefs__line"></p>
+            </section>
+            <div class="dialog__foot">
+                <button class="btn" type="submit" value="cancel" data-i18n="playlist.changes_cancel">Cancelar</button>
+                <button class="btn" type="submit" value="discard" data-i18n="playlist.changes_discard">Descartar</button>
+                <button class="btn btn--primary" type="submit" value="save" data-i18n="playlist.changes_save" autofocus>Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- The saved lists: rename, delete, save the open one as a copy (songs.js "The lists' window") -->
+    <dialog id="listsDialog" class="prefs dialog" aria-labelledby="listsTitle">
+        <div class="prefs__head">
+            <h2 id="listsTitle" class="prefs__title" data-i18n="playlist.manage_title">LISTAS GUARDADAS</h2>
+            <button id="listsClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <section class="prefs__section">
+            <p class="prefs__line prefs__dim" data-i18n="playlist.manage_hint">Para abrir una lista, elegila en el desplegable.</p>
+            <ul id="listsRows" class="backup__list"></ul>
+            <p id="listsEmpty" class="prefs__line prefs__dim" data-i18n="playlist.manage_empty" hidden>Todavía no guardaste ninguna lista.</p>
+        </section>
+        <div class="dialog__foot">
+            <button id="listsSaveCopy" class="btn" type="button" data-i18n="playlist.save_copy">Guardar como copia…</button>
+        </div>
+    </dialog>
+
+    <!-- Preferences (core.js initSettings, "Preference pages"): a page per subject, picked on the
+         left (the last one is opened again); each page holds titled groups, and a choice says what
+         it does in a short line under it rather than in a tooltip. -->
+    <dialog id="settingsDialog" class="prefs prefs--pages" aria-labelledby="prefsTitle">
+        <div class="prefs__head">
+            <h2 id="prefsTitle" class="prefs__title" data-i18n="prefs.title">Preferencias</h2>
+            <button id="settingsClose" class="clip__close" type="button" aria-label="Cerrar" data-i18n-aria-label="prefs.close">×</button>
+        </div>
+        <div class="prefs__body">
+            <nav id="prefsNav" class="prefs__nav" role="tablist" aria-orientation="vertical" aria-label="Secciones" data-i18n-aria-label="prefs.pages">
+                <button id="prefsTabGeneral" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageGeneral" data-page="general" data-i18n="prefs.page_general">General</button>
+                <button id="prefsTabViews" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageViews" data-page="views" data-i18n="prefs.page_views">Tablatura y acordes</button>
+                <button id="prefsTabAnalysis" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageAnalysis" data-page="analysis" data-i18n="prefs.page_analysis">Separación y análisis</button>
+                <button id="prefsTabLibrary" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageLibrary" data-page="library" data-i18n="prefs.page_library">Biblioteca</button>
+                <button id="prefsTabSessions" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageSessions" data-page="sessions" data-i18n="prefs.page_sessions">Tus ajustes</button>
+                <button id="prefsTabAtril" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageAtril" data-page="atril" data-i18n="prefs.page_atril">Atril (tablet)</button>
+                <button id="prefsTabProgram" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageProgram" data-page="program" data-i18n="prefs.page_program">Programa</button>
+                <button id="prefsTabShortcuts" class="prefs__tab" type="button" role="tab" aria-controls="prefsPageShortcuts" data-page="shortcuts" data-i18n="prefs.page_shortcuts">Atajos</button>
+            </nav>
+            <div class="prefs__pages">
+                <!-- General: language, looks, the window -->
+                <div id="prefsPageGeneral" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabGeneral" data-page="general">
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.language">IDIOMA</h3>
+                        <div class="lang" role="group" aria-label="Idioma" data-i18n-aria-label="page.language">
+                            <button id="langEs" class="seg lang__btn" type="button" lang="es" aria-pressed="true">Español</button>
+                            <button id="langEn" class="seg lang__btn" type="button" lang="en" aria-pressed="false">English</button>
+                        </div>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.looks">ASPECTO</h3>
+                        <label class="prefs__choice"><span data-i18n="prefs.app_theme">Tema</span>
+                            <select id="appTheme" class="presets__select" aria-label="Tema" data-i18n-aria-label="prefs.app_theme"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.logo_style">Logos de los artistas</span>
+                            <select id="logoStyle" class="presets__select" aria-label="Logos de los artistas"
+                                    data-i18n-aria-label="prefs.logo_style"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.effects">Efectos visuales suaves</span>
+                            <input id="fxToggle" type="checkbox" checked></label>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.window">VENTANA</h3>
+                        <label class="prefs__choice"><span data-i18n="prefs.fullscreen">Pantalla completa</span>
+                            <input id="fullscreenToggle" type="checkbox"></label>
+                        <p class="prefs__desc" data-i18n="prefs.fullscreen_desc">También con F11. unMIX arranca en una ventana maximizada.</p>
+                    </section>
+                </div>
+
+                <!-- Tablatura y acordes: how the TAB and ACORDES views draw -->
+                <div id="prefsPageViews" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabViews" data-page="views" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_tab">TABLATURA</h3>
+                        <label class="prefs__choice"><span data-i18n="prefs.tab_theme_style">Estilo</span>
+                            <select id="tabTheme" class="presets__select" aria-label="Estilo de la tablatura"
+                                    data-i18n-aria-label="tabs.theme" data-i18n-title="tabs.theme_title"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.tab_bass_strings">Cuerdas del bajo en la tablatura</span>
+                            <select id="tabBassStrings" class="presets__select" aria-label="Cuerdas del bajo en la tablatura"
+                                    data-i18n-aria-label="prefs.tab_bass_strings"></select></label>
+                        <p class="prefs__desc" data-i18n="prefs.tab_bass_strings_desc">Si la canción no dice otra cosa. La ventana Afinación de TAB lo cambia canción por canción.</p>
+                        <label class="prefs__choice"><span data-i18n="prefs.tab_line">Línea que sigue la tablatura</span>
+                            <input id="tabLine" type="checkbox"></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.tab_pulse">Punto del pulso en el compás</span>
+                            <input id="tabPulse" type="checkbox" checked></label>
+                        <div class="prefs__sub">
+                            <label class="prefs__choice"><span data-i18n="prefs.tab_pulse_size">Tamaño del punto</span>
+                                <select id="tabPulseSize" class="presets__select" aria-label="Tamaño del punto"
+                                        data-i18n-aria-label="prefs.tab_pulse_size"></select></label>
+                            <label class="prefs__choice"><span data-i18n="prefs.tab_pulse_opacity">Opacidad del punto</span>
+                                <input id="tabPulseOpacity" class="prefs__range" type="range" min="10" max="100" step="5" value="100"
+                                       aria-label="Opacidad del punto" data-i18n-aria-label="prefs.tab_pulse_opacity"></label>
+                        </div>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_chords">ACORDES</h3>
+                        <label class="prefs__choice"><span data-i18n="prefs.chord_theme_style">Estilo</span>
+                            <select id="chordTheme" class="presets__select" aria-label="Estilo de los acordes"
+                                    data-i18n-aria-label="prefs.chord_theme"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.note_names">Cifrado de las notas</span>
+                            <select id="noteNamesChoice" class="presets__select" aria-label="Cifrado de las notas"
+                                    data-i18n-aria-label="prefs.note_names"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.chord_grid">Acordes en la grilla</span>
+                            <select id="chordGridChoice" class="presets__select" aria-label="Acordes en la grilla"
+                                    data-i18n-aria-label="prefs.chord_grid"></select></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.subdivision">Pulso de los acordes</span>
+                            <select id="subdivisionChoice" class="presets__select" aria-label="Pulso de los acordes"
+                                    data-i18n-aria-label="prefs.subdivision"></select></label>
+                    </section>
+                </div>
+
+                <!-- Separación y análisis: the engines, the AI models, what a tab lined up gives -->
+                <div id="prefsPageAnalysis" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabAnalysis" data-page="analysis" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_separation">SEPARACIÓN</h3>
+                        <label id="modelChoice" class="prefs__choice"><span data-i18n="prefs.model">Motor de separación</span>
+                            <span class="segmented segmented--inline" role="group" aria-label="Modelo" data-i18n-aria-label="console.model">
+                                <button id="modelDemucs" class="seg" type="button" aria-pressed="true">Demucs</button>
+                                <button id="modelRoformer" class="seg" type="button" aria-pressed="false">RoFormer</button>
+                            </span></label>
+                        <label id="roformerChoice" class="prefs__choice"><span data-i18n="optin.roformer">BS-RoFormer SW (opcional)</span>
+                            <input id="roformerSwitch" type="checkbox"></label>
+                        <p id="roformerDesc" class="prefs__desc" data-i18n="optin.roformer_desc">Más limpio que Demucs en voz, batería y bajo, pero lento sin GPU NVIDIA. Pesos de terceros (700 MB, licencia desconocida): para activarlo tenés que aceptar su aviso.</p>
+                        <p id="modelHint" class="hint strip__hint" hidden></p>
+                        <p id="deviceTag" class="prefs__line prefs__device"></p>
+                        <ul id="prefModels" class="prefs__list"></ul>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_ai">INTELIGENCIA ARTIFICIAL</h3>
+                        <label class="prefs__choice"><span data-i18n="prefs.beat_model">Pulso con red neuronal (IA)</span>
+                            <input id="beatModel" type="checkbox"></label>
+                        <p class="prefs__desc" data-i18n="prefs.beat_model_desc">Marca el pulso y el primer tiempo de cada compás. Apagado de entrada: para activarlo tenés que aceptar su aviso; baja un modelo de 81 MB la primera vez. Apagado, el pulso lo calcula el análisis propio; cada canción se analiza de nuevo al abrirla.</p>
+                        <label class="prefs__choice"><span data-i18n="prefs.lyrics_words">Letra sincronizada palabra por palabra (IA)</span>
+                            <input id="lyricsWords" type="checkbox"></label>
+                        <p class="prefs__desc" data-i18n="prefs.lyrics_words_desc">Ubica cada palabra en la voz separada, una vez por canción. Apagado de entrada: para activarlo tenés que aceptar su aviso; baja un modelo de 1,3 GB la primera vez.</p>
+                        <p class="prefs__desc" data-i18n="prefs.ai_local">Todo corre en esta computadora: de internet solo se baja cada modelo, la primera vez y después de aceptar su aviso.</p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_from_tab">CON UNA TABLATURA ALINEADA</h3>
+                        <p class="prefs__desc" data-i18n="prefs.from_tab_desc">Si la canción tiene una tablatura alineada, tomar de ella:</p>
+                        <label class="prefs__choice"><span data-i18n="prefs.from_tab_sections">Las secciones</span>
+                            <input id="tabSectionsFrom" type="checkbox" checked></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.from_tab_beats">El pulso</span>
+                            <input id="tabBeatsFrom" type="checkbox" checked></label>
+                        <label class="prefs__choice"><span data-i18n="prefs.from_tab_chords">Los acordes</span>
+                            <input id="tabChordsFrom" type="checkbox" checked></label>
+                    </section>
+                </div>
+
+                <!-- Biblioteca: room, folder, upkeep -->
+                <div id="prefsPageLibrary" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabLibrary" data-page="library" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_space">ESPACIO</h3>
+                        <p id="cacheUsage" class="prefs__line" aria-live="polite"></p>
+                        <label class="prefs__choice"><span data-i18n="prefs.cache_limit">Límite en GB</span>
+                            <input id="cacheLimit" class="prefs__number" type="number" min="1" max="1000" step="1"></label>
+                        <p class="prefs__desc" data-i18n="prefs.cache_hint">Pasado el límite se borran solas las canciones usadas hace más tiempo.</p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_folder">CARPETA DE LAS CANCIONES</h3>
+                        <p id="libraryFolderNow" class="prefs__line prefs__device"></p>
+                        <details class="prefs__more">
+                            <summary class="btn btn--small" data-i18n="prefs.library_folder_change">Cambiar de carpeta…</summary>
+                            <div class="field-row">
+                                <input id="libraryFolderInput" class="field field--mono" type="text" autocomplete="off" spellcheck="false"
+                                       placeholder="D:\Música\stem_remover" aria-label="Carpeta nueva" data-i18n-aria-label="prefs.library_folder_new">
+                                <button id="libraryFolderSave" class="btn btn--small" type="button" data-i18n="prefs.library_folder_move">Mover acá</button>
+                            </div>
+                            <button id="libraryFolderDefault" class="btn btn--small prefs__log" type="button" hidden
+                                    data-i18n="prefs.library_folder_default">Volver a la carpeta predeterminada</button>
+                        </details>
+                        <p id="libraryFolderHint" class="prefs__line prefs__dim" aria-live="polite"></p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_upkeep">MANTENIMIENTO</h3>
+                        <div class="prefs__action">
+                            <button id="tabInboxCheck" class="btn btn--small" type="button" data-i18n="prefs.tab_inbox">Chequear GP bajados</button>
+                            <p class="prefs__desc" data-i18n="prefs.tab_inbox_hint">Indexa la carpeta de tablaturas bajadas y pone la que encaja.</p>
+                        </div>
+                        <p id="tabInboxState" class="prefs__line prefs__dim" aria-live="polite"></p>
+                        <ul id="tabInboxList" class="prefs__list"></ul>
+                    </section>
+                </div>
+
+                <!-- Tus ajustes: a copy of what this browser keeps (session.js "Backup") -->
+                <div id="prefsPageSessions" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabSessions" data-page="sessions" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="backup.title">TUS AJUSTES</h3>
+                        <p id="backupState" class="prefs__line" aria-live="polite"></p>
+                        <p class="prefs__desc" data-i18n="backup.hint">Tus listas y los ajustes de cada canción viven en este navegador y se copian solos al servidor.</p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_server_sessions">SESIONES EN EL SERVIDOR</h3>
+                        <ul id="backupSessions" class="backup__list"></ul>
+                        <p id="backupSessionsEmpty" class="prefs__line prefs__dim" data-i18n="backup.none" hidden>Todavía no hay copias en el servidor.</p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_file">ARCHIVO</h3>
+                        <div class="field-row">
+                            <button id="backupDownload" class="btn btn--small" type="button" data-i18n="backup.download">Descargar archivo</button>
+                            <button id="backupImport" class="btn btn--small" type="button" data-i18n="backup.import">Importar archivo…</button>
+                            <input id="backupFile" type="file" accept=".json,application/json" hidden>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Atril: the tablet over the local network (app/atril.js, docs/atril.md) -->
+                <div id="prefsPageAtril" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabAtril" data-page="atril" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="atril.title">ATRIL (TABLET)</h3>
+                        <label class="prefs__choice"><span data-i18n="atril.enable">Usar una tablet en la red local</span>
+                            <input id="atrilEnabled" type="checkbox"></label>
+                        <p class="prefs__desc" data-i18n="atril.hint">La tablet maneja esta computadora y muestra la tablatura, la batería o la letra; el audio sale de acá.</p>
+                        <p id="atrilState" class="prefs__line" aria-live="polite"></p>
+                        <p id="atrilMoved" class="prefs__line is-warn" role="alert" hidden></p>
+                        <label class="prefs__choice"><span data-i18n="atril.network">Red</span>
+                            <select id="atrilNetwork" class="presets__select" aria-label="Red" data-i18n-aria-label="atril.network"></select></label>
+                        <p class="prefs__desc" data-i18n="atril.network_hint">Automática sirve casi siempre. Elegí una si esta computadora está en más de una red (VPN, máquinas virtuales, Wi-Fi y cable).</p>
+                        <button id="atrilHelp" class="btn btn--small prefs__log" type="button" data-i18n="atril.help">Cómo funciona y qué hacer si falla</button>
+                        <div id="atrilSetup" class="atril__setup" hidden>
+                            <p class="prefs__line prefs__dim" data-i18n="atril.step_ca">1. Una sola vez: escaneá este código con la tablet y bajá el certificado.</p>
+                            <img id="atrilCaQr" class="atril__qr" alt="Código QR del certificado" data-i18n-alt="atril.ca_qr" width="216" height="216">
+                            <p id="atrilFingerprint" class="prefs__line prefs__code"></p>
+                            <a class="btn btn--small prefs__log" href="/atril/ca.crt" download="unmix-atril-ca.crt" data-i18n="atril.ca_download">Descargar el certificado</a>
+                            <p class="prefs__line prefs__dim" data-i18n="atril.step_pair">2. Con el certificado instalado, tocá «Emparejar una tablet» y escaneá el código nuevo.</p>
+                            <button id="atrilPair" class="btn btn--small prefs__log" type="button" data-i18n="atril.pair">Emparejar una tablet</button>
+                            <img id="atrilPairQr" class="atril__qr" alt="Código QR para emparejar" data-i18n-alt="atril.pair_qr" width="216" height="216" hidden>
+                            <p id="atrilPairState" class="prefs__line" aria-live="polite"></p>
+                            <h4 class="prefs__line prefs__dim" data-i18n="atril.devices">Tablets emparejadas</h4>
+                            <ul id="atrilDevices" class="backup__list"></ul>
+                            <p id="atrilDevicesEmpty" class="prefs__line prefs__dim" data-i18n="atril.no_devices" hidden>Ninguna todavía.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Programa: versions, yt-dlp, the log -->
+                <div id="prefsPageProgram" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabProgram" data-page="program" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.program">PROGRAMA</h3>
+                        <p id="prefVersion" class="prefs__line"></p>
+                        <p id="prefCode" class="prefs__line prefs__code" hidden></p>
+                        <p class="prefs__desc" data-i18n="prefs.about">Separa canciones en stems con Demucs (o BS-RoFormer SW, si lo activás); todo corre en esta computadora.</p>
+                    </section>
+                    <section id="demoBox" class="prefs__section" hidden>
+                        <h3 class="strip__section" data-i18n="demo.group">CANCIÓN DE DEMOSTRACIÓN</h3>
+                        <p id="demoDesc" class="prefs__desc"></p>
+                        <button id="demoGet" class="btn btn--small prefs__log" type="button" data-i18n="demo.get">Descargar la demo</button>
+                        <p id="demoStatus" class="prefs__line" role="status" hidden></p>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="legal.group">AVISO LEGAL</h3>
+                        <p class="prefs__desc" data-i18n="legal.desc">UnMIX es gratis y sin fines de lucro, se ofrece sin garantía, y lo que hagas con él es tu responsabilidad.</p>
+                        <button id="legalOpen" class="btn btn--small prefs__log" type="button" aria-haspopup="dialog" data-i18n="legal.open">Leer el aviso legal</button>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="donate.group">APOYAR</h3>
+                        <div class="donate">
+                            <img class="donate__cover donate__cover--small" src="{{ url_for('static', filename='img/the-waiting-room.jpg') }}"
+                                 width="96" height="96" alt="Tapa de The Waiting Room" data-i18n-alt="donate.cover_alt">
+                            <div class="donate__text">
+                                <p class="prefs__desc" data-i18n="donate.text">unMIX se hizo sin fines de lucro y es gratis. Si te sirve y querés agradecer el trabajo, podés comprar mi disco, The Waiting Room de The Evenfall, en Bandcamp.</p>
+                                <a class="btn btn--small" href="{{ donate_url }}" target="_blank" rel="noopener noreferrer"
+                                   data-i18n="donate.buy">Comprar el disco en Bandcamp</a>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_youtube">DESCARGAS DE YOUTUBE</h3>
+                        <!-- Off until its notice is accepted (core.js "YouTube") -->
+                        <label class="prefs__choice"><span data-i18n="optin.youtube">Buscar y descargar de YouTube</span>
+                            <input id="youtubeSwitch" type="checkbox"></label>
+                        <p class="prefs__desc" data-i18n="optin.youtube_desc">Apagado de entrada. Para activarlo tenés que aceptar la sección del aviso legal sobre YouTube.</p>
+                        <!-- yt-dlp, which downloads from YouTube, fetched again by hand (core.js "yt-dlp"); only with YouTube on -->
+                        <div id="ytdlpBox" hidden>
+                        <div class="field-row">
+                            <button id="ytdlpUpdate" class="btn btn--small" type="button" data-i18n="ytdlp.update"
+                                    data-i18n-title="ytdlp.update_title" title="Baja la última versión de yt-dlp, el programa que descarga de YouTube">Actualizar yt-dlp</button>
+                            <button id="ytdlpRestart" class="btn btn--small" type="button" data-i18n="ytdlp.restart" hidden>Cerrar unMIX</button>
+                        </div>
+                        <p id="ytdlpStatus" class="prefs__line prefs__dim" role="status" hidden></p>
+                        <p class="prefs__desc" data-i18n="prefs.ytdlp_desc">Si YouTube deja de bajar, suele arreglarse con la última versión.</p>
+                        </div>
+                    </section>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.group_log">REGISTRO</h3>
+                        <button id="logBtn" class="btn btn--small prefs__log" type="button" aria-expanded="false" aria-controls="logPanel"
+                                data-i18n="log.open">Registro</button>
+                    </section>
+                </div>
+
+                <div id="prefsPageShortcuts" class="prefs__page" role="tabpanel" aria-labelledby="prefsTabShortcuts" data-page="shortcuts" hidden>
+                    <section class="prefs__section">
+                        <h3 class="strip__section" data-i18n="prefs.shortcuts">ATAJOS DE TECLADO</h3>
+                        <div id="shortcutsList" class="shortcuts"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <main class="workspace">
+
+        <!-- Songs: like a DAW's clip list (the library, the playlist, the pending songs).
+             Songs are found and separated from the side panel's top. -->
+        <aside class="songs" aria-label="Canciones" data-i18n-aria-label="songs.region">
+            <!-- The playlist (songs.js): dragged from the list below, played one after another;
+                 named lists are saved with each song's settings ("Saved playlists") -->
+            <!-- It can float (songs.js "Floating playlist"): the same section moved over the page,
+                 dragged by its head, with the song playing and a transport of its own. -->
+            <section id="playlist" class="playlist" aria-label="Lista de reproducción" data-i18n-aria-label="playlist.region">
+                <!-- Its head: the list's name is its title (the picker: a saved list, or a new one; changes
+                     not saved are asked about first, songs.js switchList), then its tools as icons:
+                     add the selected songs, Guardar (lit while there are changes), the lists' window,
+                     play the list, float. -->
+                <!-- Floating only: a title bar to move the window by (the head is mostly its
+                     list picker, and a press meant to move it opened the list instead) -->
+                <div id="playlistTitleBar" class="playlist__titlebar" title="Arrastrá para mover la ventana"
+                     data-i18n-title="playlist.move_window">
+                    <span class="playlist__titlebar-grip" aria-hidden="true">⠿</span>
+                    <span class="playlist__titlebar-name" data-i18n="playlist.window_title">LISTA DE REPRODUCCIÓN</span>
+                </div>
+                <div id="playlistHead" class="section-head playlist__head">
+                    <h2 class="visually-hidden" data-i18n="playlist.title">LISTAS DE REPRODUCCIÓN</h2>
+                    <svg class="playlist__icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                        <path d="M1 2.5h8M1 6h8M1 9.5h5" stroke="currentColor" stroke-width="1.6" fill="none"/>
+                        <path d="M11 3v7.2" stroke="currentColor" stroke-width="1.4"/><circle cx="9.6" cy="10.6" r="1.8" fill="currentColor"/>
+                    </svg>
+                    <select id="playlistPick" class="playlist__pick" aria-label="Listas guardadas"
+                            data-i18n-aria-label="playlist.saved"></select>
+                    <button id="playlistAdd" class="playlist__tool" type="button"
+                            aria-label="Agregar las canciones seleccionadas de la biblioteca" data-i18n-aria-label="playlist.add_title"
+                            title="Agregar las canciones seleccionadas de la biblioteca" data-i18n-title="playlist.add_title">
+                        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.8"/></svg>
+                    </button>
+                    <button id="playlistSave" class="playlist__tool" type="button" aria-label="Guardar" data-i18n-aria-label="playlist.save">
+                        <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M1.5 1.5h8l2 2v8h-10z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 1.5v3h4.5v-3M4 11.5V8h5v3.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+                    </button>
+                    <button id="playlistManage" class="playlist__tool" type="button"
+                            aria-label="Administrar las listas guardadas" data-i18n-aria-label="playlist.manage"
+                            title="Administrar las listas guardadas" data-i18n-title="playlist.manage">
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="2.5" cy="7" r="1.4" fill="currentColor"/><circle cx="7" cy="7" r="1.4" fill="currentColor"/><circle cx="11.5" cy="7" r="1.4" fill="currentColor"/></svg>
+                    </button>
+                    <button id="playlistPlay" class="playlist__play" type="button"
+                            aria-label="Reproducir la lista" data-i18n-aria-label="playlist.play_title"
+                            title="Reproducir la lista" data-i18n-title="playlist.play_title">
+                        <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l11 7-11 7z" fill="currentColor"/></svg>
+                    </button>
+                    <button id="playlistFloat" class="playlist__float" type="button" aria-pressed="false"
+                            aria-label="Desacoplar en una ventana flotante" data-i18n-aria-label="playlist.float"
+                            title="Desacoplar en una ventana flotante" data-i18n-title="playlist.float">
+                        <svg class="playlist__float-out" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                            <path d="M6 1H1v12h12V8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M8 1h5v5M13 1L6.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                        <svg class="playlist__float-in" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                            <path d="M6 1H1v12h12V8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M12.5 1.5L7 7M7 2.5V7h4.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                    </button>
+                </div>
+                <!-- Floating only: the song playing, its position and the transport -->
+                <div class="playlist__now">
+                    <span id="playlistNowCover" class="playlist__now-cover"></span>
+                    <div class="playlist__now-text">
+                        <span id="playlistNowTrack" class="playlist__now-track"></span>
+                        <span id="playlistNowArtist" class="playlist__now-artist"></span>
+                        <!-- The song's waveform (the part played brighter; a click goes there) and its
+                             parts under it (a click goes to the part's start) -->
+                        <div id="playlistNowBar" class="playlist__now-bar" aria-hidden="true">
+                            <canvas id="playlistNowWave" class="playlist__now-wave"></canvas>
+                            <span id="playlistNowFill" class="playlist__now-fill"><canvas id="playlistNowPlayed" class="playlist__now-wave"></canvas></span>
+                        </div>
+                        <div id="playlistNowParts" class="playlist__now-parts"></div>
+                        <span class="playlist__now-times"><span id="playlistNowTime">0:00</span><span id="playlistNowTotal"></span></span>
+                    </div>
+                    <div class="transport-bar playlist__transport" role="group" aria-label="Transporte" data-i18n-aria-label="player.transport">
+                        <button id="playlistPrev" type="button" aria-label="Anterior, o al principio" data-i18n-aria-label="player.rtz" disabled>
+                            <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 0h2v12H1zM13 0v12L4 6z" fill="currentColor"/></svg>
+                        </button>
+                        <button id="playlistBack" class="mono" type="button" aria-label="10 segundos atrás" data-i18n-aria-label="player.back" disabled>−10</button>
+                        <button id="playlistToggle" class="transport-bar__play" type="button" aria-label="Reproducir" aria-pressed="false" disabled>
+                            <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path id="playlistToggleIcon" d="M2 0l11 7-11 7z" fill="currentColor"/></svg>
+                        </button>
+                        <button id="playlistFwd" class="mono" type="button" aria-label="10 segundos adelante" data-i18n-aria-label="player.fwd" disabled>+10</button>
+                        <button id="playlistNext" type="button" aria-label="Canción siguiente" data-i18n-aria-label="player.next" disabled>
+                            <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M0 0l9 6-9 6zM11 0h2v12h-2z" fill="currentColor"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <p id="playlistEmpty" class="playlist__empty" data-i18n="playlist.empty">Arrastrá canciones acá, o elegí «Agregar a la lista» con clic derecho. Si arrastrás una seleccionada, vienen todas las seleccionadas.</p>
+                <ol id="playlistRows" class="playlist__rows"></ol>
+                <!-- How many songs, how long, and what is left while the list plays -->
+                <p id="playlistCount" class="playlist__total" aria-live="off"></p>
+                <!-- Docked: dragged (or ↑ ↓) to give the list more or less room; a double click undoes it -->
+                <div id="playlistSplit" class="playlist__split" role="separator" aria-orientation="horizontal" tabindex="0"
+                     aria-label="Alto de la lista" data-i18n-aria-label="playlist.split"
+                     title="Arrastrar para darle más o menos lugar a la lista (doble clic: como estaba)" data-i18n-title="playlist.split_title"></div>
+            </section>
+            <!-- BIBLIOTECA (n) and its "−" (songs.js renderSongs), over the library's tools -->
+            <div id="libraryHead" class="section-head section-head--library" hidden></div>
+            <div id="libraryTools" class="library-tools" hidden>
+                <div class="segmented segmented--inline library-tools__view" role="group" aria-label="Ver la biblioteca"
+                     data-i18n-aria-label="library.view">
+                    <button id="libraryByArtist" class="seg" type="button" aria-pressed="true"
+                            data-i18n="library.by_artist">Artistas</button>
+                    <button id="libraryBySong" class="seg" type="button" aria-pressed="false"
+                            data-i18n="library.by_song">Canciones</button>
+                </div>
+                <input id="librarySearch" class="library-tools__search" type="search" autocomplete="off"
+                       placeholder="Buscar en la biblioteca" data-i18n-placeholder="library.search"
+                       aria-label="Buscar en la biblioteca" data-i18n-aria-label="library.search_label">
+                <select id="librarySort" class="library-tools__sort" aria-label="Ordenar" data-i18n-aria-label="library.sort">
+                    <option value="artist" data-i18n="library.sort_artist">Artista</option>
+                    <option value="recent" data-i18n="library.sort_recent">Recientes</option>
+                    <option value="title" data-i18n="library.sort_title">A–Z</option>
+                    <option value="duration" data-i18n="library.sort_duration">Duración</option>
+                </select>
+                <button id="libraryReverse" class="library-tools__reverse" type="button" aria-pressed="false"
+                        title="Invertir el orden" aria-label="Invertir el orden"
+                        data-i18n-title="library.reverse" data-i18n-aria-label="library.reverse">⇅</button>
+            </div>
+            <div id="urlList" class="song-list"></div>
+            <!-- The song loaded, under the library: its cover in a CD case (songs.js renderSideCover) -->
+            <figure id="sideCover" class="cd" hidden>
+                <div class="cd__case">
+                    <span class="cd__disc" aria-hidden="true"></span>
+                    <div id="sideCoverArt" class="cd__art"></div>
+                    <span class="cd__spine" aria-hidden="true"></span>
+                    <span class="cd__gloss" aria-hidden="true"></span>
+                </div>
+                <figcaption id="sideCoverCaption" class="cd__caption"></figcaption>
+            </figure>
+        </aside>
+
+        <!-- Mix window: the song heard, one strip per stem, the master, the views -->
+        <div id="splitSongs" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ancho del panel de canciones" data-i18n-aria-label="layout.songs" data-i18n-title="layout.title"></div>
+        <section class="mixwindow" aria-label="Mezclador" data-i18n-aria-label="console.region">
+            <div class="mixbody">
+            <div class="mixleft">
+            <div class="console">
+                <div id="strips" class="strips"></div>
+                <!-- The click, a strip like the stems' (metronome.js): starts muted;
+                     its options are its inserts -->
+                <div class="strip strip--click" role="group" aria-label="Metrónomo" data-i18n-aria-label="metro.group">
+                    <div class="strip__band"></div>
+                    <h3 class="strip__section" data-i18n="console.inserts">INSERTS</h3>
+                    <button id="countBtn" class="slot slot--button" type="button" aria-pressed="false" disabled
+                            data-i18n="metro.count_in" data-i18n-title="metro.count_in_title">Cuenta 4</button>
+                    <button id="metroNote" class="slot slot--button slot--note" type="button" disabled
+                            aria-haspopup="menu" aria-label="Figura del click"></button>
+                    <div class="panner-space" aria-hidden="true"></div>
+                    <div class="strip__buttons strip__buttons--click">
+                        <button id="metroBtn" class="btn-sm btn-mute" type="button" aria-pressed="true" disabled
+                                aria-label="Silenciar el click" data-i18n-aria-label="metro.mute" data-i18n-title="metro.click_title">M</button>
+                    </div>
+                    <div class="strip__fader-area">
+                        <div id="metroScale" class="fader-scale" aria-hidden="true"></div>
+                        <input id="metroLevel" class="fader" type="range" min="0" max="1000" step="1"
+                               aria-label="Volumen del click" data-i18n-aria-label="metro.level" data-i18n-title="console.fader_title">
+                        <div class="meters" aria-hidden="true"></div>
+                    </div>
+                    <div class="readouts">
+                        <output id="metroGain" class="readout">0.0</output>
+                        <output id="metroBpm" class="readout readout--peak" aria-label="Pulsos por minuto" data-i18n-aria-label="metro.bpm">—</output>
+                    </div>
+                    <div class="strip__name" data-i18n="metro.click">Click</div>
+                </div>
+                <div class="strip strip--master">
+                    <div class="strip__band strip__band--master"></div>
+                    <h3 class="strip__section" data-i18n="console.output">MASTER</h3>
+                    <!-- The master's inserts (as a stem's): EQ, COMP, then LIMITER (compressor.js, each with its window) -->
+                    <div class="strip__inserts">
+                        <button id="eqSlot" class="slot slot--button slot--insert" type="button" aria-pressed="false"
+                                aria-label="EQ" data-i18n-aria-label="eq.open" data-i18n-title="eq.title">EQ</button>
+                        <button id="compSlot" class="slot slot--button slot--insert" type="button" aria-pressed="false"
+                                aria-label="COMP" data-i18n-aria-label="comp.open" data-i18n-title="comp.title">COMP</button>
+                        <button id="limSlot" class="slot slot--button slot--insert" type="button" aria-pressed="false"
+                                aria-label="LIMITER" data-i18n-aria-label="lim.open" data-i18n-title="lim.title">LIMITER</button>
+                    </div>
+                    <div class="panner-space" aria-hidden="true"></div>
+                    <!-- The global mute: the mix and the click (console.js toggleMasterMute) -->
+                    <div class="strip__buttons strip__buttons--click">
+                        <button id="masterMute" class="btn-sm btn-mute" type="button" aria-pressed="false" disabled
+                                aria-label="Silenciar todo" data-i18n-aria-label="master.mute" data-i18n-title="master.mute_title">M</button>
+                    </div>
+                    <div class="strip__fader-area">
+                        <div id="masterMeters"></div>
+                    </div>
+                    <div class="readouts readouts--master">
+                        <!-- The master's volume (console.js createFader puts its fader by the meter) -->
+                        <output id="masterGain" class="readout" aria-hidden="true">0.0</output>
+                        <output class="readout readout--peak" aria-label="Pico de salida, dBFS" data-i18n-aria-label="console.master_peak"
+                                id="masterPeak">—</output>
+                    </div>
+                    <div class="strip__name strip__name--master">MASTER</div>
+                </div>
+            </div>
+            <!-- Under the console: the transport and the chord playing, small -->
+            <div class="under">
+                <div class="transport-bar" role="group" aria-label="Transporte" data-i18n-aria-label="player.transport">
+                    <button id="rtzBtn" type="button" aria-label="Anterior, o al principio" data-i18n-aria-label="player.rtz">
+                        <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 0h2v12H1zM13 0v12L4 6z" fill="currentColor"/></svg>
+                    </button>
+                    <button id="backBtn" class="mono" type="button" aria-label="10 segundos atrás" data-i18n-aria-label="player.back">−10</button>
+                    <button id="playBtn" class="transport-bar__play" type="button" aria-label="Reproducir" aria-pressed="false" disabled>
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path id="playIcon" d="M2 0l11 7-11 7z" fill="currentColor"/></svg>
+                    </button>
+                    <button id="fwdBtn" class="mono" type="button" aria-label="10 segundos adelante" data-i18n-aria-label="player.fwd">+10</button>
+                    <button id="nextBtn" type="button" aria-label="Canción siguiente" data-i18n-aria-label="player.next"
+                            data-i18n-title="player.next_title" disabled>
+                        <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M0 0l9 6-9 6zM11 0h2v12h-2z" fill="currentColor"/></svg>
+                    </button>
+                </div>
+                <!-- Under the transport: key and tempo first, the trainer, the loop -->
+                <div class="practice-bar" role="group" aria-label="Práctica" data-i18n-aria-label="player.practice">
+                    <div class="knob" title="sin batería" data-i18n-title="console.pitch_aside">
+                        <button id="pitchDown" class="knob__btn" type="button" aria-label="Bajar un semitono"
+                                data-i18n-aria-label="console.pitch_down">−</button>
+                        <span class="knob__face" title="Ctrl + clic: el tono original" data-i18n-title="console.pitch_reset">
+                            <span class="knob__name" data-i18n="console.pitch">TONO</span>
+                            <output id="pitchValue" class="knob__value" aria-label="Transposición en semitonos"
+                                    data-i18n-aria-label="console.pitch_value">0</output>
+                        </span>
+                        <button id="pitchUp" class="knob__btn" type="button" aria-label="Subir un semitono"
+                                data-i18n-aria-label="console.pitch_up">+</button>
+                    </div>
+                    <div class="knob" title="mismo tono" data-i18n-title="console.tempo_aside">
+                        <button id="tempoDown" class="knob__btn" type="button" aria-label="Más lento"
+                                data-i18n-aria-label="console.tempo_down">−</button>
+                        <span class="knob__face">
+                            <!-- How far from the song's own: "(+10%)", none at its own -->
+                            <span class="knob__title"><span class="knob__name" data-i18n="console.tempo">TEMPO</span><span id="tempoChange" class="knob__name knob__change"></span></span>
+                            <output id="tempoValue" class="knob__value" aria-label="Velocidad, por ciento"
+                                    data-i18n-aria-label="console.tempo_value">100%</output>
+                        </span>
+                        <button id="tempoUp" class="knob__btn" type="button" aria-label="Más rápido"
+                                data-i18n-aria-label="console.tempo_up">+</button>
+                    </div>
+                    <button id="trainerBtn" class="trainer" type="button" aria-pressed="false" disabled
+                            aria-haspopup="dialog" data-i18n-title="trainer.title">Entrenar</button>
+                    <button id="loopBtn" class="practice-bar__loop" type="button" aria-pressed="false" aria-label="Loop de la sección marcada" data-i18n-aria-label="player.loop">
+                        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M3 3h8V0l4 4-4 4V5H3v3H1V5a2 2 0 0 1 2-2zM13 9H5v3l-4-4 4-4v3h8V4h2v3a2 2 0 0 1-2 2z" fill="currentColor"/></svg>
+                    </button>
+                </div>
+                <!-- The practice modes (console.js "Practice modes"), the song's tempo and key, the trainer -->
+                <div class="practice-info">
+                    <div id="practiceModes" class="practice-modes" role="group" aria-label="Practicar" data-i18n-aria-label="practice.group"></div>
+                    <output id="metroInfo" class="metro__info"></output>
+                    <output id="trainerInfo" class="trainer__info" aria-live="polite"></output>
+                </div>
+                <!-- The chords by bars (sheet.js "Under the console"); the button picks their pulse -->
+                <div class="mini-wrap">
+                    <div id="miniChord" class="live live--mini"></div>
+                    <button id="miniNote" class="mini__note" type="button" aria-haspopup="menu" aria-label="Pulso de los acordes"></button>
+                </div>
+            </div>
+            </div>
+            <!-- Beside the console: the chord sheet (js/app/sheet.js), the tab (js/tabs.js) or the lyrics (js/app/lyrics.js) -->
+            <div id="splitViews" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ancho de la mezcla" data-i18n-aria-label="layout.mix" data-i18n-title="layout.title"></div>
+            <div class="views">
+            <section id="chordView" class="sheet" aria-label="Acordes por parte" data-i18n-aria-label="sheet.region" hidden>
+                <p class="sheet__help" data-i18n="sheet.help">Clic en la letra: loop de esa parte. Clic en un compás: suena desde ahí. Escribí un nombre (Estrofa, Estribillo…): lo llevan todas las partes con esa letra.</p>
+                <div id="capoRow" class="capo" hidden>
+                    <label class="capo__label"><span data-i18n="sheet.capo">Cejilla</span>
+                        <select id="capoSelect" class="presets__select" data-i18n-title="sheet.capo_title"></select></label>
+                    <span id="capoHint" class="capo__hint" aria-live="polite"></span>
+                    <span id="chordSource" class="capo__source"></span>
+                </div>
+                <div id="chordLive" class="live" hidden>
+                    <div id="liveNow" class="live__now" aria-live="off"></div>
+                    <div id="liveBeats" class="live__beats live__count" data-i18n-title="sheet.count_title"></div>
+                    <div id="liveNext" class="live__next"></div>
+                    <!-- Folds the panel up to a strip and back (sheet.js "The live panel folded") -->
+                    <button id="liveFold" class="live__fold" type="button" aria-expanded="true" aria-controls="chordLive"
+                            aria-label="Ocultar el acorde que suena" data-i18n-aria-label="sheet.live_fold"
+                            data-i18n-title="sheet.live_fold"></button>
+                </div>
+                <p id="chordSheetEmpty" class="sheet__empty"></p>
+                <ol id="chordSheetRows" class="sheet__rows"></ol>
+            </section>
+            <section id="lyricsView" class="lyrics" aria-label="Letra con acordes" data-i18n-aria-label="lyrics.region" hidden>
+                <div class="lyrics__bar">
+                    <span id="lyricsInfo" class="lyrics__info"></span>
+                    <span id="lyricsStatus" class="lyrics__status" role="status" aria-live="polite"></span>
+                    <button id="lyricsKaraoke" class="btn btn--small btn--karaoke" type="button"
+                            data-i18n-title="karaoke.open_title" title="La letra a pantalla completa">
+                        <svg class="btn--karaoke__mic" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="9" y="2" width="6" height="12" rx="3"/>
+                            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M8.5 22h7" fill="none"/>
+                        </svg>
+                        <span data-i18n="karaoke.open">KARAOKE</span>
+                    </button>
+                    <button id="lyricsChords" class="btn btn--small" type="button" aria-pressed="true"
+                            data-i18n="lyrics.chords" data-i18n-title="lyrics.chords_title">Acordes</button>
+                    <button id="lyricsAnchorsClear" class="btn btn--small" type="button" hidden
+                            data-i18n="lyrics.anchors_clear" data-i18n-title="lyrics.anchors_clear_title">Quitar anclas</button>
+                    <button id="lyricsRetry" class="btn btn--small" type="button"
+                            data-i18n="lyrics.retry" data-i18n-title="lyrics.retry_title">Buscar de nuevo</button>
+                    <button id="lyricsImport" class="btn btn--small" type="button"
+                            data-i18n="lyrics.import" data-i18n-title="lyrics.import_title">Importar letra</button>
+                    <input id="lyricsFile" type="file" accept=".lrc,.txt" hidden>
+                    <button id="lyricsDelete" class="btn btn--small" type="button" hidden
+                            data-i18n="lyrics.delete" data-i18n-title="lyrics.delete_title">Quitar letra</button>
+                </div>
+                <!-- The cover, blurred and faint, behind the lines (lyrics.js "The view's look") -->
+                <div id="lyricsBackdrop" class="lyrics__backdrop" aria-hidden="true"></div>
+                <div id="lyricsScroll" class="lyrics__scroll">
+                    <div id="lyricsHead" class="lyrics__head">
+                        <span id="lyricsThumb" class="lyrics__thumb"></span>
+                        <span class="lyrics__names"><span id="lyricsTrack" class="lyrics__track"></span>
+                            <span id="lyricsArtist" class="lyrics__artist"></span></span>
+                    </div>
+                    <p class="sheet__help" data-i18n="lyrics.help">Clic en una línea: se escucha desde ahí. Botón derecho apretado sobre una palabra: soltalo justo cuando se canta (un ancla, queda guardada). Esc cancela.</p>
+                    <p id="lyricsEmpty" class="sheet__empty"></p>
+                    <ol id="lyricsLines" class="lyrics__lines"></ol>
+                </div>
+                <div id="lyricsZoom" class="zoom" role="group" aria-label="Tamaño" data-i18n-aria-label="lyrics.zoom">
+                    <button id="lyricsZoomSmaller" class="zoom__btn" type="button" title="Más chico" aria-label="Más chico"
+                            data-i18n-title="lyrics.zoom_out" data-i18n-aria-label="lyrics.zoom_out">−</button>
+                    <button id="lyricsZoomLarger" class="zoom__btn" type="button" title="Más grande" aria-label="Más grande"
+                            data-i18n-title="lyrics.zoom_in" data-i18n-aria-label="lyrics.zoom_in">+</button>
+                </div>
+            </section>
+            <section id="tabView" class="tabs" aria-label="Tablatura" data-i18n-aria-label="tabs.region" hidden>
+                <div class="tabs__bar">
+                    <select id="tabMode" class="presets__select tabs__mode" aria-label="Pistas a mostrar"
+                            data-i18n-aria-label="tabs.mode" hidden>
+                        <option value="one" data-i18n="tabs.mode_one">Una pista</option>
+                        <option value="two" data-i18n="tabs.mode_two">Dos pistas</option>
+                    </select>
+                    <span class="tabs__sep" aria-hidden="true"></span>
+                    <!-- Synchronising: the tab's bars against the song's beats -->
+                    <div class="tabs__sync" role="group" aria-label="Sincronía" data-i18n-aria-label="tabs.sync_group">
+                        <button id="tabAnchorsClear" class="btn btn--small" type="button" hidden
+                                data-i18n="tabs.anchors_clear" data-i18n-title="tabs.anchors_clear_title">Quitar anclas</button>
+                        <div class="tabs__nudge" role="group" aria-label="Correr la tablatura" data-i18n-aria-label="tabs.nudge">
+                            <button id="tabBarBack" class="btn btn--small tabs__step" type="button" aria-label="bar_back"
+                                    data-i18n-aria-label="tabs.bar_back" data-i18n-title="tabs.bar_back">«</button>
+                            <button id="tabBeatBack" class="btn btn--small tabs__step" type="button" aria-label="beat_back"
+                                    data-i18n-aria-label="tabs.beat_back" data-i18n-title="tabs.beat_back">‹</button>
+                            <output id="tabNudge" class="tabs__nudge-value"></output>
+                            <button id="tabBeatFwd" class="btn btn--small tabs__step" type="button" aria-label="beat_fwd"
+                                    data-i18n-aria-label="tabs.beat_fwd" data-i18n-title="tabs.beat_fwd">›</button>
+                            <button id="tabBarFwd" class="btn btn--small tabs__step" type="button" aria-label="bar_fwd"
+                                    data-i18n-aria-label="tabs.bar_fwd" data-i18n-title="tabs.bar_fwd">»</button>
+                        </div>
+                    </div>
+                    <span class="tabs__sep" aria-hidden="true"></span>
+                    <!-- Transposing what is drawn (as Guitar Pro's): the audio stays as it is -->
+                    <div class="tabs__transpose" role="group" aria-label="Transponer la tablatura"
+                         data-i18n-aria-label="tabs.transpose" data-i18n-title="tabs.transpose_title">
+                        <span class="tabs__transpose-label" aria-hidden="true" data-i18n="tabs.transpose_label">Transponer</span>
+                        <button id="tabTransposeDown" class="btn btn--small tabs__step" type="button" aria-label="down"
+                                data-i18n-aria-label="tabs.transpose_down" data-i18n-title="tabs.transpose_down">−</button>
+                        <button id="tabTransposeReset" class="btn btn--small tabs__transpose-value" type="button">±0</button>
+                        <button id="tabTransposeUp" class="btn btn--small tabs__step" type="button" aria-label="up"
+                                data-i18n-aria-label="tabs.transpose_up" data-i18n-title="tabs.transpose_up">+</button>
+                    </div>
+                    <!-- The track's tuning (tabs.js "Tuning"): opens the Afinación dialog -->
+                    <button id="tabTuning" class="btn btn--small tabs__tuning" type="button" disabled
+                            data-i18n-title="tabs.tuning_title">Afinación</button>
+                    <span class="spacer"></span>
+                    <button id="tabChords" class="btn btn--small" type="button" aria-pressed="false"
+                            data-i18n="tabs.chords" data-i18n-title="tabs.chords_title">Acordes</button>
+                    <button id="tabChoose" class="btn btn--small" type="button" aria-pressed="false" hidden
+                            data-i18n="tabs.choose" data-i18n-title="tabs.choose_title">Elegir otra…</button>
+                    <button id="tabImport" class="btn btn--small" type="button" data-i18n="tabs.import">Importar tablatura</button>
+                    <input id="tabFile" type="file" accept=".gp3,.gp4,.gp5,.gpx,.gp" hidden>
+                    <!-- Less used: the tab folder, remove -->
+                    <details id="tabMore" class="tabs__more">
+                        <summary class="btn btn--small" aria-label="Más" data-i18n-aria-label="tabs.more"
+                                 data-i18n-title="tabs.more">⋯</summary>
+                        <div class="tabs__menu">
+                            <button id="tabFolderBtn" class="btn btn--small" type="button" aria-expanded="false"
+                                    aria-controls="tabFolderRow" data-i18n="tabs.folder">Carpeta…</button>
+                            <button id="tabDelete" class="btn btn--small" type="button" hidden data-i18n="tabs.delete">Quitar</button>
+                        </div>
+                    </details>
+                </div>
+                <div id="tabFolderRow" class="tabs__folder" hidden>
+                    <label for="tabFolderPath" data-i18n="tabs.folder_label">Carpeta de tablaturas</label>
+                    <input id="tabFolderPath" class="field field--mono" type="text" spellcheck="false" autocomplete="off"
+                           placeholder="C:\Users\…\Tablaturas" data-i18n-placeholder="tabs.folder_placeholder">
+                    <button id="tabFolderSave" class="btn btn--small" type="button" data-i18n="tabs.folder_save">Usar esta carpeta</button>
+                    <button id="tabFolderForget" class="btn btn--small" type="button" hidden data-i18n="tabs.folder_forget">Olvidar</button>
+                    <span id="tabFolderInfo" class="tabs__folder-info" aria-live="polite"></span>
+                </div>
+                <div id="tabNotice" class="tabs__notice">
+                    <div class="tabs__notice-head">
+                        <p id="tabStatus" class="tabs__status" aria-live="polite"></p>
+                        <button id="tabNoticeToggle" class="btn btn--small tabs__notice-toggle" type="button"
+                                aria-expanded="true" aria-controls="tabSuggest" hidden></button>
+                    </div>
+                    <div id="tabSuggest" class="tabs__suggest" hidden>
+                        <span data-i18n="tabs.suggest">¿Es alguna de estas?</span>
+                        <ul id="tabSuggestList" class="tabs__suggest-list"></ul>
+                    </div>
+                </div>
+                <div id="tabPanes" class="tabs__panes">
+                    <div class="tabs__col">
+                        <div class="tabs__pick">
+                            <button id="tabPrev" class="btn btn--small" type="button" hidden title="Pista anterior"
+                                    aria-label="Pista anterior" data-i18n-title="tabs.prev_track"
+                                    data-i18n-aria-label="tabs.prev_track">◀</button>
+                            <select id="tabTrack" class="presets__select" aria-label="Pista" data-i18n-aria-label="tabs.track" hidden></select>
+                            <button id="tabNext" class="btn btn--small" type="button" hidden title="Pista siguiente"
+                                    aria-label="Pista siguiente" data-i18n-title="tabs.next_track"
+                                    data-i18n-aria-label="tabs.next_track">▶</button>
+                        </div>
+                        <div id="tabScroll" class="tabs__scroll" hidden><div id="tabSheet" class="tabs__sheet"></div></div>
+                        <div id="tabZoom" class="zoom" role="group" aria-label="Tamaño" data-i18n-aria-label="tabs.zoom">
+                            <button id="tabZoomSmaller" class="zoom__btn" type="button" title="Más chico" aria-label="Más chico"
+                                    data-i18n-title="tabs.zoom_out" data-i18n-aria-label="tabs.zoom_out">−</button>
+                            <button id="tabZoomLarger" class="zoom__btn" type="button" title="Más grande" aria-label="Más grande"
+                                    data-i18n-title="tabs.zoom_in" data-i18n-aria-label="tabs.zoom_in">+</button>
+                        </div>
+                    </div>
+                    <div id="tabCol2" class="tabs__col" hidden>
+                        <div class="tabs__pick">
+                            <select id="tabTrack2" class="presets__select" aria-label="Pista de la derecha"
+                                    data-i18n-aria-label="tabs.second_track"></select>
+                        </div>
+                        <div id="tabScroll2" class="tabs__scroll" hidden><div id="tabSheet2" class="tabs__sheet"></div></div>
+                        <div id="tabZoom2" class="zoom" role="group" aria-label="Tamaño" data-i18n-aria-label="tabs.zoom">
+                            <button id="tabZoom2Smaller" class="zoom__btn" type="button" title="Más chico" aria-label="Más chico"
+                                    data-i18n-title="tabs.zoom_out" data-i18n-aria-label="tabs.zoom_out">−</button>
+                            <button id="tabZoom2Larger" class="zoom__btn" type="button" title="Más grande" aria-label="Más grande"
+                                    data-i18n-title="tabs.zoom_in" data-i18n-aria-label="tabs.zoom_in">+</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+            </div>
+        </section>
+
+        <!-- New songs and Exportar…: a card
+             at the window's right edge, closed by default; its tab opens it,
+             as tall as what it holds (core.js "Side panel") -->
+        <aside id="side" class="side is-collapsed" aria-label="Reproducción y exportación" data-i18n-aria-label="player.panel">
+            <div id="sideBody" class="side__body">
+                <!-- New songs: a YouTube search or link, audio files; Separar runs the pending ones -->
+                <div class="songs__inputs">
+                    <!-- Only with YouTube on (core.js "YouTube"); off, a line says how to turn it on -->
+                    <div id="youtubeInputs" class="songs__youtube" hidden>
+                    <label for="searchInput" class="field-label" data-i18n="songs.search_label">BUSCAR EN YOUTUBE</label>
+                    <div class="field-row">
+                        <input id="searchInput" class="field" type="text" placeholder="artista, canción…"
+                               data-i18n-placeholder="songs.search_placeholder" autocomplete="off">
+                        <button id="searchBtn" class="btn" type="button" data-i18n="songs.search">Buscar</button>
+                    </div>
+                    <div id="searchResults" class="search-results"></div>
+                    </div>
+                    <div id="youtubeOff" class="youtube-off">
+                        <p class="hint" data-i18n="optin.youtube_off">YouTube está apagado: podés importar tus propios archivos de audio.</p>
+                        <button id="youtubeOffBtn" class="btn btn--small" type="button" aria-haspopup="dialog" data-i18n="optin.youtube_turn_on">Activar YouTube…</button>
+                    </div>
+
+                    <input id="fileInput" class="file-input" type="file" multiple
+                           accept=".mp3,.wav,.flac,.ogg,.opus,.m4a,.aac">
+                    <div class="songs__actions">
+                        <label for="fileInput" class="btn btn--dashed btn--import" data-i18n="songs.import">Importar audio…</label>
+                        <button id="separateBtn" class="btn btn--primary btn--separate" type="button" disabled>Separar</button>
+                    </div>
+                    <p id="inputHint" class="hint" aria-live="polite"></p>
+                </div>
+
+                <!-- Waiting to be separated: they move to the library once done -->
+                <div id="pendingList" class="song-list pending-list" hidden></div>
+
+                <section class="export" aria-label="Exportar" data-i18n-aria-label="console.export_region">
+                    <div class="master__actions">
+                        <button id="downloadBtn" class="btn btn--primary" type="button" hidden data-i18n="console.download">Descargar ZIP</button>
+                        <button id="newProcessBtn" class="btn" type="button" hidden data-i18n="console.new">Nuevo</button>
+                    </div>
+                </section>
+            </div>
+        </aside>
+    </main>
+
+    <!-- A library song's actions, on a right click (songs.js "Selecting") -->
+    <div id="songMenu" class="menu" role="menu" hidden></div>
+    <div id="insertMenu" class="menu" role="menu" hidden></div>
+    <div id="noteMenu" class="menu menu--notes" role="menu" hidden></div>
+
+    <!-- Activity: a floating card while a job runs (and after, until closed or
+         a while after it went well): the step under way, the stages, Cancel -->
+    <footer id="activity" class="activity" aria-label="Actividad" data-i18n-aria-label="activity.region" hidden>
+        <button id="activityClose" class="log__close activity__close" type="button" aria-label="Cerrar"
+                data-i18n-aria-label="activity.close">×</button>
+        <div class="activity__now">
+            <!-- Rewritten at every percent: screen readers hear #announcer instead. -->
+            <span id="activityStatus" class="activity__status" aria-live="off">Listo</span>
+            <span id="announcer" class="visually-hidden" role="status" aria-live="polite"></span>
+            <span id="activityPercent" class="activity__percent"></span>
+            <div id="activityBar" class="activity__bar" role="progressbar"
+                 aria-label="Progreso del paso" data-i18n-aria-label="page.progress"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="activityFill" class="activity__fill"></div>
+            </div>
+            <output id="activityClock" class="activity__clock" aria-label="Tiempo transcurrido"
+                    data-i18n-aria-label="page.elapsed"></output>
+        </div>
+        <ol class="chips" aria-label="Etapas del trabajo" data-i18n-aria-label="page.stages">
+            <li id="stage-download" class="chip">AUDIO</li>
+            <li id="stage-separate" class="chip">SEPARAR</li>
+            <li id="stage-join" class="chip">MEZCLAR</li>
+            <li id="stage-complete" class="chip">ZIP</li>
+        </ol>
+        <button id="cancelBtn" class="btn btn--small" type="button" hidden data-i18n="console.cancel">Cancelar</button>
+    </footer>
+    <!-- The session log (every message the server sends), opened from the preferences -->
+    <section id="logPanel" class="log" aria-label="Eventos" data-i18n-aria-label="log.region" hidden>
+            <h2 class="panel-title"><span data-i18n="log.title">EVENTOS</span>
+                <button id="logClose" class="log__close" type="button" aria-label="Cerrar el registro"
+                        data-i18n-aria-label="log.close">×</button></h2>
+            <ol id="eventLog" class="log__list"></ol>
+        </section>
+</div>
+
+<!-- Vendored socket.io-client 4.8.4 (MIT), verified against the npm registry hash. -->
+<script src="{{ url_for('static', filename='vendor/socket.io/socket.io.min.js') }}"
+        integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1"></script>
+<!-- Vendored Signalsmith Stretch 1.3.2 (MIT): the preview's real-time pitch shifter, the
+     same file runs as its AudioWorklet. Patched (marked stem_remover, THIRD_PARTY_NOTICES.md):
+     the hash below is of our copy, not the npm release's. -->
+<script src="{{ url_for('static', filename='vendor/signalsmith-stretch/SignalsmithStretch.js') }}"
+        integrity="sha384-nvSbu53vJSlgsk75Y7VqJdTx1mp+Gpx/HjJN8RahYWwQNixCx4o07GMKT1WUuqKY"></script>
+<!-- Vendored alphaTab 1.9.0 (MPL-2.0): reads Guitar Pro files and draws the tab view.
+     Patched (marked stem_remover, THIRD_PARTY_NOTICES.md): the hash below is of our copy. -->
+<script src="{{ url_for('static', filename='vendor/alphatab/alphaTab.min.js') }}"
+        integrity="sha384-j6OtWIiPpK36NFep9dHXlzD1P2G4xwcdLgA2kWBJJz9TNxE+kgeU8YViUOA+kr9M"></script>
+<script src="{{ url_for('static', filename='js/alphatab_guard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tabs.js') }}"></script>
+<!-- The page's own script: app.js (state, wiring, init) first, then its parts.
+     Classic scripts sharing one global scope: keep this order (and the harness's). -->
+<script src="{{ url_for('static', filename='js/eq-math.js') }}"></script>
+<script src="{{ url_for('static', filename='js/atril-clock.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/core.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/songs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/console.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/jobs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/session.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/metronome.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/compressor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/waveform.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/sheet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/lyrics.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/karaoke.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app/atril.js') }}"></script>
+<!-- COMP's window (compressor.js): floats over the page, opened by the master's COMP insert -->
+<section id="compWindow" class="plugin" role="dialog" aria-label="COMP" data-i18n-aria-label="comp.window" hidden>
+    <header class="plugin__head">
+        <span class="plugin__title"><span class="wordmark"><span class="wordmark__un">UN</span>MIX</span> COMP</span>
+        <button id="compClose" class="plugin__close" type="button" aria-label="Cerrar" data-i18n-aria-label="comp.close">×</button>
+    </header>
+    <div class="plugin__panel">
+        <div class="plugin__main">
+            <div class="plugin__top">
+                <div class="plugin__vus">
+                    <div class="vu">
+                        <svg class="vu__face" viewBox="0 0 240 120" aria-hidden="true">
+                            <path class="vu__red" d="M 170 26 A 100 100 0 0 1 196 46"/>
+                            <g class="vu__ticks" id="compTicksL"></g>
+                        </svg>
+                        <span id="compNeedleL" class="vu__needle" aria-hidden="true"></span>
+                        <span class="vu__word">VU</span>
+                    </div>
+                    <div class="vu">
+                        <svg class="vu__face" viewBox="0 0 240 120" aria-hidden="true">
+                            <path class="vu__red" d="M 170 26 A 100 100 0 0 1 196 46"/>
+                            <g class="vu__ticks" id="compTicksR"></g>
+                        </svg>
+                        <span id="compNeedleR" class="vu__needle" aria-hidden="true"></span>
+                        <span class="vu__word">VU</span>
+                    </div>
+                </div>
+                <div class="plugin__vu-side">
+                    <span class="plugin__label" data-i18n="comp.vu">VU METER</span>
+                    <div id="compMeters" class="comp__row"></div>
+                    <output id="compVuValue" class="vu__value" aria-live="off">GR −0.0 dB</output>
+                </div>
+            </div>
+            <div class="plugin__sec plugin__sec--comp">
+                <h4 class="plugin__sec-title" data-i18n="comp.compressor">COMPRESSOR</h4>
+                <div class="plugin__knobs">
+                    <div id="compThresh"></div>
+                    <div id="compAttack"></div>
+                    <div id="compRatio"></div>
+                    <div id="compRelease"></div>
+                </div>
+            </div>
+        </div>
+        <aside class="plugin__side">
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--on" data-i18n="comp.on">ON</span>
+            <div class="plugin__switches">
+                <!-- One switch: up (ON) while COMP works, down (BYPASS) when bypassed -->
+                <button id="compSwitch" class="comp__switch" type="button" aria-pressed="true" data-i18n-aria-label="comp.bypass_title" aria-label="Bypass">
+                    <img class="comp__switch-on" src="{{ url_for('static', filename='img/comp/comp-switch-on.png') }}" alt="" width="60" height="80">
+                    <img class="comp__switch-off" src="{{ url_for('static', filename='img/comp/comp-switch-off.png') }}" alt="" width="60" height="80">
+                </button>
+            </div>
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--off" data-i18n="comp.bypass" data-i18n-title="comp.bypass_title">BYPASS</span>
+            <div id="compGain"></div>
+            <div class="plugin__lamps">
+                <button id="compAuto" class="comp__lamp" type="button" aria-pressed="true" data-i18n-title="comp.auto_title">
+                    <img src="{{ url_for('static', filename='img/comp/comp-lamp-red.png') }}" alt="" width="30" height="30">
+                    <span data-i18n="comp.auto">AUTO GAIN</span>
+                </button>
+            </div>
+            <div class="plugin__brand">
+                <span class="plugin__model">2500<br>COMPRESSOR</span>
+                <img class="plugin__unmix" src="{{ url_for('static', filename='img/unmix.svg') }}" alt="unMIX" width="34" height="34">
+            </div>
+        </aside>
+    </div>
+</section>
+<!-- LIMITER's window (compressor.js): floats over the page, opened by the master's LIMITER insert -->
+<section id="limWindow" class="plugin plugin--limiter" role="dialog" aria-label="LIMITER" data-i18n-aria-label="lim.window" hidden>
+    <header class="plugin__head">
+        <span class="plugin__title"><span class="wordmark"><span class="wordmark__un">UN</span>MIX</span> LIMITER</span>
+        <button id="limClose" class="plugin__close" type="button" aria-label="Cerrar" data-i18n-aria-label="comp.close">×</button>
+    </header>
+    <div class="plugin__panel">
+        <div class="plugin__main">
+            <div class="plugin__top">
+                <div class="plugin__vus">
+                    <div class="vu">
+                        <svg class="vu__face" viewBox="0 0 240 120" aria-hidden="true">
+                            <path class="vu__red" d="M 170 26 A 100 100 0 0 1 196 46"/>
+                            <g class="vu__ticks" id="limTicksL"></g>
+                        </svg>
+                        <span id="limNeedleL" class="vu__needle" aria-hidden="true"></span>
+                        <span class="vu__word">VU</span>
+                    </div>
+                    <div class="vu">
+                        <svg class="vu__face" viewBox="0 0 240 120" aria-hidden="true">
+                            <path class="vu__red" d="M 170 26 A 100 100 0 0 1 196 46"/>
+                            <g class="vu__ticks" id="limTicksR"></g>
+                        </svg>
+                        <span id="limNeedleR" class="vu__needle" aria-hidden="true"></span>
+                        <span class="vu__word">VU</span>
+                    </div>
+                </div>
+                <div class="plugin__vu-side">
+                    <span class="plugin__label" data-i18n="comp.vu">VU METER</span>
+                    <div id="limMeters" class="comp__row"></div>
+                    <output id="limVuValue" class="vu__value" aria-live="off">GR −0.0 dB</output>
+                </div>
+            </div>
+            <div class="plugin__sec plugin__sec--comp">
+                <h4 class="plugin__sec-title" data-i18n="lim.section">LIMITER</h4>
+                <div class="plugin__knobs plugin__knobs--three">
+                    <div id="limThresh"></div>
+                    <div id="limCeiling"></div>
+                    <div id="limRelease"></div>
+                </div>
+            </div>
+        </div>
+        <aside class="plugin__side">
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--on" data-i18n="comp.on">ON</span>
+            <div class="plugin__switches">
+                <!-- One switch: up (ON) while LIMITER works, down (BYPASS) when bypassed -->
+                <button id="limSwitch" class="comp__switch" type="button" aria-pressed="true" data-i18n-aria-label="lim.bypass_title" aria-label="Bypass">
+                    <img class="comp__switch-on" src="{{ url_for('static', filename='img/comp/comp-switch-on.png') }}" alt="" width="60" height="80">
+                    <img class="comp__switch-off" src="{{ url_for('static', filename='img/comp/comp-switch-off.png') }}" alt="" width="60" height="80">
+                </button>
+            </div>
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--off" data-i18n="comp.bypass" data-i18n-title="lim.bypass_title">BYPASS</span>
+            <div class="plugin__brand">
+                <span class="plugin__model">BRICKWALL<br>LIMITER</span>
+                <img class="plugin__unmix" src="{{ url_for('static', filename='img/unmix.svg') }}" alt="unMIX" width="34" height="34">
+            </div>
+        </aside>
+    </div>
+</section>
+<!-- unMIX Equalizer's window (compressor.js "unMIX Equalizer"): opened by a strip's EQ insert -->
+<section id="eqWindow" class="plugin plugin--eq" role="dialog" aria-label="unMIX EQUALIZER" data-i18n-aria-label="eq.window" hidden>
+    <header class="plugin__head">
+        <span class="plugin__title"><span class="wordmark"><span class="wordmark__un">UN</span>MIX</span> EQUALIZER</span>
+        <button id="eqClose" class="plugin__close" type="button" aria-label="Cerrar" data-i18n-aria-label="comp.close">×</button>
+    </header>
+    <div class="plugin__panel">
+        <div class="plugin__main">
+            <!-- The curve: every band's dot dragged sets its frequency (and gain), the wheel its Q -->
+            <div class="eq__screen">
+                <canvas id="eqGraph" class="eq__graph" width="600" height="190" role="img" aria-label="Curva del ecualizador" data-i18n-aria-label="eq.graph"></canvas>
+            </div>
+            <div class="plugin__sec">
+                <h4 class="plugin__sec-title" data-i18n="eq.section">ECUALIZADOR</h4>
+                <div id="eqBands" class="eq__bands"></div>
+            </div>
+        </div>
+        <aside class="plugin__side">
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--on" data-i18n="comp.on">ON</span>
+            <div class="plugin__switches">
+                <!-- One switch: up (ON) while the EQ works, down (BYPASS) when bypassed -->
+                <button id="eqSwitch" class="comp__switch" type="button" aria-pressed="true" data-i18n-aria-label="eq.bypass_title" aria-label="Bypass">
+                    <img class="comp__switch-on" src="{{ url_for('static', filename='img/comp/comp-switch-on.png') }}" alt="" width="60" height="80">
+                    <img class="comp__switch-off" src="{{ url_for('static', filename='img/comp/comp-switch-off.png') }}" alt="" width="60" height="80">
+                </button>
+            </div>
+            <span class="plugin__label plugin__label--side switch__mark switch__mark--off" data-i18n="comp.bypass" data-i18n-title="eq.bypass_title">BYPASS</span>
+            <div id="eqOutput"></div>
+            <button id="eqFlat" class="comp__btn" type="button" data-i18n="eq.flat" data-i18n-title="eq.flat_title">FLAT</button>
+            <div class="plugin__brand">
+                <span class="plugin__model"><span class="wordmark"><span class="wordmark__un">UN</span>MIX</span><br>EQUALIZER</span>
+                <img class="plugin__unmix" src="{{ url_for('static', filename='img/unmix.svg') }}" alt="unMIX" width="34" height="34">
+            </div>
+        </aside>
+    </div>
+</section>
+<!-- KARAOKE (app/karaoke.js): the lyrics full screen, opened from LETRA's bar -->
+<section id="karaoke" class="karaoke" aria-label="Karaoke" data-i18n-aria-label="karaoke.region" hidden>
+    <div class="karaoke__bg" aria-hidden="true">
+        <div id="karaokeCover" class="karaoke__cover"></div>
+        <div class="karaoke__blob karaoke__blob--a"></div>
+        <div class="karaoke__blob karaoke__blob--b"></div>
+        <div class="karaoke__blob karaoke__blob--c"></div>
+        <div class="karaoke__shade"></div>
+    </div>
+    <header class="karaoke__top">
+        <div class="karaoke__song">
+            <div id="karaokeThumb" class="karaoke__thumb"></div>
+            <div class="karaoke__names">
+                <div id="karaokeArtist" class="karaoke__artist"></div>
+                <div id="karaokeTrack" class="karaoke__track"></div>
+            </div>
+        </div>
+        <div id="karaokePart" class="karaoke__part" hidden></div>
+        <div class="karaoke__tools">
+            <select id="karaokeStyle" class="karaoke__style" aria-label="Estilo del karaoke" data-i18n-aria-label="karaoke.style"></select>
+            <button id="karaokeChords" class="karaoke__btn" type="button" aria-pressed="true" data-i18n="karaoke.chords">Acordes</button>
+            <button id="karaokeClose" class="karaoke__btn karaoke__btn--close" type="button" aria-label="Salir del karaoke"
+                    data-i18n-aria-label="karaoke.close" data-i18n-title="karaoke.close">×</button>
+        </div>
+    </header>
+    <main id="karaokeStage" class="karaoke__stage">
+        <!-- Every line, one column gliding up (karaoke.js centreKaraokeLine) -->
+        <div id="karaokeList" class="karaoke__list"></div>
+        <div id="karaokeGap" class="karaoke__gap" hidden>
+            <span class="karaoke__note" aria-hidden="true">♪</span>
+            <span id="karaokeGapText" class="karaoke__gap-text"></span>
+        </div>
+        <p id="karaokeEmpty" class="karaoke__empty" hidden></p>
+    </main>
+    <footer class="karaoke__bottom">
+        <div class="karaoke__chords">
+            <span class="karaoke__label" data-i18n="karaoke.now">AHORA</span>
+            <span id="karaokeChordNow" class="karaoke__chord">—</span>
+            <span class="karaoke__label" data-i18n="karaoke.then">SIGUE</span>
+            <span id="karaokeChordNext" class="karaoke__chord karaoke__chord--next"></span>
+        </div>
+        <div class="karaoke__progress"><div id="karaokeParts" class="karaoke__parts"></div><div id="karaokeFill" class="karaoke__fill"></div></div>
+        <div class="karaoke__meta">
+            <span id="karaokeTime"></span><span id="karaokeKey"></span>
+            <div class="karaoke__zoom" role="group" aria-label="Tamaño de la letra" data-i18n-aria-label="karaoke.zoom">
+                <button id="karaokeSmaller" class="karaoke__btn" type="button" aria-label="Letra más chica" data-i18n-aria-label="karaoke.smaller">−</button>
+                <button id="karaokeLarger" class="karaoke__btn" type="button" aria-label="Letra más grande" data-i18n-aria-label="karaoke.larger">+</button>
+            </div>
+        </div>
+    </footer>
+</section>
+<!-- After quitting (core.js quitApp): what is left of a window the page could not close -->
+<div id="quitOverlay" class="quit-overlay" hidden><p data-i18n="quit.closed">unMIX se cerró. Ya podés cerrar esta ventana.</p></div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Keeps the two things that break from the outside up to date:
+# - yt-dlp: YouTube changes often and old releases stop downloading. Checked
+#   daily; the rest of the Python dependencies (torch, Demucs...) are bumped
+#   by hand, since each needs a GPU/separation check CI can't run.
+# - GitHub Actions: pinned by SHA (ci.yml); Dependabot moves the SHA and the
+#   version comment together.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: yt-dlp
+      - dependency-name: yt-dlp-ejs  # its YouTube player scripts: bumped with yt-dlp (README)
+    groups:
+      yt-dlp:
+        patterns: ["yt-dlp", "yt-dlp-ejs"]
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

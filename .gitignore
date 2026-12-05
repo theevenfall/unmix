@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Downloads from scripts/check_download.py; the app itself writes to the user cache dir
+mp3_tmp/
+*.zip
+
+# Songs dropped in the repo root to try the app by hand
+/*.mp3
+/*.wav
+/*.flac
+/*.m4a
+/*.ogg
+/*.opus
+
+# Logs
+*.log
+
+# Claude Code's local files: settings.local.json, worktrees, notes
+.claude/
+
+
+# The demo song pack (scripts.make_demo_pack): a release file, never in git
+unmix-demo*.zip

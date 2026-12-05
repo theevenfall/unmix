@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- No zoom by pinching or double tap: hands are on an instrument (atril.css sizes everything) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1d1d1f">
+    <title>unMIX Atril</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/unmix.svg') }}">
+    <link rel="manifest" href="/atril/manifest.webmanifest">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tabs.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/atril.css') }}">
+</head>
+<!-- The tablet page (docs/atril.md, js/atril-page.js): the computer plays, this drives
+     and shows. It is the app's own look, made bigger: its components keep their
+     styles.css classes (lcd, transport-bar, knob, seg, section, strip__name...) so
+     every theme dresses both alike; atril.css only sizes and lays them out.
+     Text comes from i18n.js by its data-i18n key. -->
+<body class="atril" data-instrument="{{ instrument }}">
+
+<!-- 1. What do you play? Each instrument is its own address (a bookmark, a shortcut). -->
+<main id="atrilPicker" class="atril-picker" hidden>
+    <h1 class="brand atril-picker__brand"><span class="visually-hidden">unMIX</span>
+        <svg class="brand__logo" viewBox="0 0 101 30" aria-hidden="true">
+            <rect class="logo__ink" x="2" y="2" width="2" height="26"/>
+            <rect class="logo__accent" x="0" y="8" width="6" height="4"/>
+            <rect class="logo__ink logo__ink--alt" x="8.5" y="2" width="2" height="26"/>
+            <rect class="logo__accent" x="6.5" y="18" width="6" height="4"/>
+            <rect class="logo__ink" x="15" y="2" width="2" height="26"/>
+            <rect class="logo__accent" x="13" y="12" width="6" height="4"/>
+            <rect class="logo__ink logo__ink--alt" x="21.5" y="2" width="2" height="26"/>
+            <rect class="logo__accent" x="19.5" y="5" width="6" height="4"/>
+            <rect class="logo__ink" x="28" y="2" width="2" height="26"/>
+            <rect class="logo__accent" x="26" y="15" width="6" height="4"/>
+            <text class="logo__word" x="39" y="22"><tspan class="logo__un">UN</tspan>MIX</text>
+        </svg>
+        <span class="atril-picker__name" data-i18n="atril.brand">ATRIL</span>
+    </h1>
+    <div class="section-head atril-picker__head"><h2 class="section-head__title" data-i18n="atril.ask">¿Qué tocás?</h2></div>
+    <nav class="atril-picker__grid" aria-label="Instrumentos" data-i18n-aria-label="atril.instruments">
+        <a class="atril-card" href="/atril/guitarra" data-stem="guitar">
+            <svg class="atril-card__icon" viewBox="0 0 64 64" aria-hidden="true">
+                <g transform="rotate(40 32 32)">
+                    <rect x="28" y="0" width="8" height="8" rx="2"/>
+                    <rect x="30" y="6" width="4" height="28"/>
+                    <circle cx="32" cy="38" r="9"/>
+                    <circle cx="32" cy="50" r="12"/>
+                    <circle class="atril-card__hole" cx="32" cy="42" r="3.5"/>
+                    <rect class="atril-card__hole" x="27" y="52" width="10" height="2.5"/>
+                </g>
+            </svg>
+            <span class="strip__name atril-card__name" data-i18n="stem.guitar">Guitarra</span>
+        </a>
+        <a class="atril-card" href="/atril/bajo" data-stem="bass">
+            <svg class="atril-card__icon" viewBox="0 0 64 64" aria-hidden="true">
+                <g transform="rotate(40 32 32)">
+                    <rect x="28.5" y="-4" width="7" height="9" rx="2"/>
+                    <rect x="30.5" y="4" width="3" height="36"/>
+                    <path d="M24 38c-3-6 4-9 8-6 4-3 11 0 8 6l2 10c2 8-4 13-10 13s-12-5-10-13z"/>
+                    <rect class="atril-card__hole" x="27" y="46" width="10" height="3"/>
+                    <rect class="atril-card__hole" x="27" y="53" width="10" height="2.5"/>
+                </g>
+            </svg>
+            <span class="strip__name atril-card__name" data-i18n="stem.bass">Bajo</span>
+        </a>
+        <a class="atril-card" href="/atril/bateria" data-stem="drums">
+            <svg class="atril-card__icon" viewBox="0 0 64 64" aria-hidden="true">
+                <ellipse cx="32" cy="30" rx="22" ry="8"/>
+                <path d="M10 30v16c0 4 10 8 22 8s22-4 22-8V30c0 4-10 8-22 8s-22-4-22-8z"/>
+                <path class="atril-card__line" d="M14 8l14 16M50 8L36 24"/>
+            </svg>
+            <span class="strip__name atril-card__name" data-i18n="stem.drums">Batería</span>
+        </a>
+        <a class="atril-card" href="/atril/voces" data-stem="vocals">
+            <svg class="atril-card__icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="22" y="4" width="20" height="34" rx="10"/>
+                <path class="atril-card__line" d="M14 30a18 18 0 0 0 36 0M32 48v10M22 60h20"/>
+            </svg>
+            <span class="strip__name atril-card__name" data-i18n="stem.vocals">Voces</span>
+        </a>
+    </nav>
+    <div class="segmented segmented--inline atril-picker__lang" role="group" aria-label="Idioma" data-i18n-aria-label="page.language">
+        <button id="atrilLangEs" class="seg" type="button" lang="es">ES</button>
+        <button id="atrilLangEn" class="seg" type="button" lang="en">EN</button>
+    </div>
+</main>
+
+<!-- 2. Playing: the app's toolbar (counter, song, views), the instrument's view, the
+     waveform with its parts, the transport -->
+<div id="atrilStage" class="atril-stage" hidden>
+    <header class="atril-top">
+        <a id="atrilInstrument" class="btn atril-top__instrument" href="/atril"
+           data-i18n-title="atril.change_instrument" title="Cambiar de instrumento"></a>
+        <div class="lcd atril-lcd">
+            <div class="lcd__main">
+                <output id="atrilTime" class="lcd__time" data-ghost="8:88">0:00</output>
+                <span class="lcd__line"><span class="lcd__of" data-i18n="player.of">de</span>
+                    <span id="atrilTotal" class="lcd__total"></span></span>
+            </div>
+            <div class="lcd__bar">
+                <span class="lcd__label" data-i18n="player.bar_label">COMPÁS</span>
+                <output id="atrilBar" class="lcd__barnum" data-ghost="888.8">–</output>
+            </div>
+        </div>
+        <div class="atril-top__song">
+            <span id="atrilTitle" class="atril-top__title"></span>
+            <span id="atrilArtist" class="atril-top__artist"></span>
+        </div>
+        <span id="atrilFacts" class="atril-top__facts"></span>
+        <div class="segmented segmented--inline atril-top__sheets" role="group">
+            <button id="atrilSongsBtn" class="seg" type="button" aria-pressed="false" data-i18n="atril.songs">CANCIONES</button>
+            <button id="atrilMixBtn" class="seg" type="button" aria-pressed="false" data-i18n="atril.mix">MEZCLA</button>
+        </div>
+        <span id="atrilLink" class="atril-link" role="status"></span>
+    </header>
+
+    <!-- The instrument's view -->
+    <main id="atrilView" class="atril-view">
+        <p id="atrilEmpty" class="atril-view__empty" data-i18n="atril.no_song">Elegí una canción en CANCIONES.</p>
+
+        <!-- BATERÍA: where you are in the song, read from across the kit -->
+        <section id="atrilDrums" class="atril-drums" hidden>
+            <div class="atril-drums__head">
+                <span id="drumsPart" class="section atril-drums__part"></span>
+                <span id="drumsNext" class="atril-drums__next"></span>
+            </div>
+            <div id="drumsBeats" class="atril-drums__beats" aria-hidden="true"></div>
+            <!-- The click at hand (on or off, its level, the note it counts), then the master's volume -->
+            <div class="atril-drums__controls">
+            <div class="atril-click" role="group" aria-label="Click" data-i18n-aria-label="atril.click_group">
+                <button id="drumsClickOn" class="seg atril-click__on" type="button" aria-pressed="false" data-i18n="atril.click">CLICK</button>
+                <div class="knob atril-knob atril-click__level">
+                    <button id="drumsClickDown" class="knob__btn" type="button" aria-label="Click más bajo" data-i18n-aria-label="atril.click_down">−</button>
+                    <span class="knob__face">
+                        <span class="knob__name" data-i18n="atril.click_level">NIVEL</span>
+                        <output id="drumsClickDb" class="knob__value">0.0</output>
+                    </span>
+                    <button id="drumsClickUp" class="knob__btn" type="button" aria-label="Click más alto" data-i18n-aria-label="atril.click_up">+</button>
+                </div>
+                <div id="drumsNotes" class="segmented segmented--inline atril-click__notes" role="group"
+                     aria-label="Subdivisión" data-i18n-aria-label="atril.subdivision"></div>
+            </div>
+            <div class="knob atril-knob atril-master" role="group" aria-label="Volumen general" data-i18n-aria-label="atril.master_group">
+                <button id="drumsMasterDown" class="knob__btn" type="button" aria-label="Todo más bajo" data-i18n-aria-label="atril.master_down">−</button>
+                <span class="knob__face">
+                    <span class="knob__name" data-i18n="atril.master">MASTER</span>
+                    <output id="drumsMasterDb" class="knob__value">0.0</output>
+                </span>
+                <button id="drumsMasterUp" class="knob__btn" type="button" aria-label="Todo más alto" data-i18n-aria-label="atril.master_up">+</button>
+            </div>
+            </div>
+            <div class="clip atril-drums__clip">
+                <canvas id="drumsWave" class="atril-wave"></canvas>
+                <div id="drumsSections" class="clip__sections atril-sections"></div>
+            </div>
+        </section>
+
+        <!-- VOCES: the app's karaoke, in the view -->
+        <section id="atrilKaraoke" class="karaoke atril-karaoke" hidden>
+            <div class="karaoke__bg" aria-hidden="true">
+                <div class="karaoke__blob karaoke__blob--a"></div>
+                <div class="karaoke__blob karaoke__blob--b"></div>
+                <div class="karaoke__blob karaoke__blob--c"></div>
+                <div class="karaoke__shade"></div>
+            </div>
+            <header class="karaoke__top">
+                <div id="karaokePart" class="karaoke__part" hidden></div>
+            </header>
+            <main id="karaokeStage" class="karaoke__stage">
+                <div id="karaokeList" class="karaoke__list"></div>
+                <div id="karaokeGap" class="karaoke__gap" hidden>
+                    <span class="karaoke__note" aria-hidden="true">♪</span>
+                    <span id="karaokeGapText" class="karaoke__gap-text"></span>
+                </div>
+                <p id="karaokeEmpty" class="karaoke__empty" hidden></p>
+            </main>
+            <footer class="karaoke__bottom atril-karaoke__bottom">
+                <div class="karaoke__chords">
+                    <span class="karaoke__label" data-i18n="karaoke.now">AHORA</span>
+                    <span id="karaokeChordNow" class="karaoke__chord">—</span>
+                    <span class="karaoke__label" data-i18n="karaoke.then">SIGUE</span>
+                    <span id="karaokeChordNext" class="karaoke__chord karaoke__chord--next"></span>
+                </div>
+            </footer>
+        </section>
+
+        <!-- GUITARRA / BAJO: the song's tab as the computer lines it up (atril-tab.js) -->
+        <section id="atrilTab" class="tabs atril-tab" hidden>
+            <div class="tabs__bar atril-tab__bar">
+                <button id="atrilTabPrev" class="btn" type="button" aria-label="Pista anterior" data-i18n-aria-label="atril.tab_prev">◀</button>
+                <span id="atrilTabTrack" class="atril-tab__track"></span>
+                <button id="atrilTabNext" class="btn" type="button" aria-label="Pista siguiente" data-i18n-aria-label="atril.tab_next">▶</button>
+                <span id="atrilTabNote" class="atril-tab__note"></span>
+                <span id="atrilTabStatus" class="atril-tab__note"></span>
+                <button id="atrilTabSmaller" class="btn" type="button" aria-label="Más chica" data-i18n-aria-label="atril.tab_smaller">−</button>
+                <button id="atrilTabLarger" class="btn" type="button" aria-label="Más grande" data-i18n-aria-label="atril.tab_larger">+</button>
+            </div>
+            <div id="atrilTabScroll" class="tabs__scroll atril-tab__scroll"><div id="atrilTabSheet" class="tabs__sheet"></div></div>
+        </section>
+
+        <!-- GUITARRA / BAJO without a tab: the chords now and next -->
+        <section id="atrilChords" class="atril-chords" hidden>
+            <span id="chordsPart" class="section atril-chords__part"></span>
+            <div class="atril-chords__pair">
+                <span class="atril-chords__label" data-i18n="karaoke.now">AHORA</span>
+                <span id="chordsNow" class="atril-chords__now">—</span>
+                <span class="atril-chords__label" data-i18n="karaoke.then">SIGUE</span>
+                <span id="chordsNext" class="atril-chords__next"></span>
+            </div>
+        </section>
+    </main>
+
+    <!-- The whole song: its waveform and parts, as on the computer's toolbar; a tap seeks -->
+    <div class="clip atril-clip">
+        <canvas id="atrilWave" class="atril-wave" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"
+                aria-valuenow="0" aria-label="Posición" data-i18n-aria-label="atril.position"></canvas>
+        <div id="atrilSections" class="clip__sections atril-sections"></div>
+    </div>
+
+    <footer class="atril-bottom">
+        <div class="transport-bar atril-transport" role="group" aria-label="Transporte" data-i18n-aria-label="player.transport">
+            <button id="atrilPrev" type="button" aria-label="Anterior" data-i18n-aria-label="atril.previous">
+                <svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 0h2v12H1zM13 0v12L4 6z" fill="currentColor"/></svg></button>
+            <button id="atrilBack" class="mono" type="button" aria-label="10 s atrás" data-i18n-aria-label="atril.back">−10</button>
+            <button id="atrilPlay" class="transport-bar__play" type="button" aria-pressed="false" aria-label="Reproducir" data-i18n-aria-label="atril.play">
+                <svg class="atril-playicon" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l11 7-11 7z" fill="currentColor"/></svg>
+                <svg class="atril-pauseicon" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0h4v14H2zM8 0h4v14H8z" fill="currentColor"/></svg></button>
+            <button id="atrilFwd" class="mono" type="button" aria-label="10 s adelante" data-i18n-aria-label="atril.forward">+10</button>
+            <button id="atrilNext" type="button" aria-label="Siguiente" data-i18n-aria-label="atril.next">
+                <svg viewBox="0 0 14 12" aria-hidden="true"><path d="M0 0l9 6-9 6zM11 0h2v12h-2z" fill="currentColor"/></svg></button>
+        </div>
+        <div class="atril-toggles">
+            <button id="atrilMine" class="practice-modes__btn atril-toggle" type="button" aria-pressed="true"></button>
+            <div class="segmented segmented--inline atril-toggles__click" role="group">
+                <button id="atrilCountIn" class="seg" type="button" aria-pressed="false" data-i18n="atril.count_in">CUENTA</button>
+                <button id="atrilClick" class="seg" type="button" aria-pressed="false" data-i18n="atril.click">CLICK</button>
+            </div>
+            <button id="atrilLoop" class="practice-bar__loop atril-toggle" type="button" aria-pressed="false"
+                    aria-label="Loop" data-i18n-aria-label="atril.loop">
+                <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M3 3h8V0l4 4-4 4V5H3v3H1V5a2 2 0 0 1 2-2zM13 9H5v3l-4-4 4-4v3h8V4h2v3a2 2 0 0 1-2 2z" fill="currentColor"/></svg>
+                <span data-i18n="atril.loop">LOOP</span></button>
+        </div>
+    </footer>
+</div>
+
+<!-- MEZCLA: the console's strips, key and tempo, over the view (it appears at once) -->
+<section id="atrilMixSheet" class="atril-sheet" aria-labelledby="atrilMixTitle" hidden>
+    <header class="section-head atril-sheet__head">
+        <h2 id="atrilMixTitle" class="section-head__title" data-i18n="atril.mix">MEZCLA</h2>
+        <button id="atrilMixClose" class="btn" type="button" data-i18n="atril.close">CERRAR</button>
+    </header>
+    <div class="atril-mix">
+        <div id="atrilStrips" class="atril-strips"></div>
+        <div class="atril-knobs">
+            <div class="knob atril-knob">
+                <button id="atrilKeyDown" class="knob__btn" type="button" aria-label="Medio tono abajo" data-i18n-aria-label="atril.key_down">−</button>
+                <span class="knob__face">
+                    <span class="knob__name" data-i18n="console.pitch">TONO</span>
+                    <output id="atrilKeyValue" class="knob__value">0</output>
+                </span>
+                <button id="atrilKeyUp" class="knob__btn" type="button" aria-label="Medio tono arriba" data-i18n-aria-label="atril.key_up">+</button>
+            </div>
+            <button id="atrilKeyReset" class="btn" type="button" data-i18n="atril.reset">ORIGINAL</button>
+            <div class="knob atril-knob atril-knob--tempo">
+                <button id="atrilTempoDown5" class="knob__btn" type="button" aria-label="5% más lento" data-i18n-aria-label="atril.tempo_down5">−5</button>
+                <button id="atrilTempoDown" class="knob__btn" type="button" aria-label="1% más lento" data-i18n-aria-label="atril.tempo_down">−1</button>
+                <span class="knob__face">
+                    <span class="knob__name" data-i18n="console.tempo">TEMPO</span>
+                    <output id="atrilTempoValue" class="knob__value">100%</output>
+                </span>
+                <button id="atrilTempoUp" class="knob__btn" type="button" aria-label="1% más rápido" data-i18n-aria-label="atril.tempo_up">+1</button>
+                <button id="atrilTempoUp5" class="knob__btn" type="button" aria-label="5% más rápido" data-i18n-aria-label="atril.tempo_up5">+5</button>
+            </div>
+            <button id="atrilTempoReset" class="btn" type="button" data-i18n="atril.reset">ORIGINAL</button>
+        </div>
+    </div>
+</section>
+
+<!-- CANCIONES: the playlist and the library, as the computer's songs column -->
+<section id="atrilSongsSheet" class="atril-sheet" aria-labelledby="atrilSongsTitle" hidden>
+    <header class="section-head atril-sheet__head">
+        <h2 id="atrilSongsTitle" class="section-head__title" data-i18n="atril.songs">CANCIONES</h2>
+        <button id="atrilSongsClose" class="btn" type="button" data-i18n="atril.close">CERRAR</button>
+    </header>
+    <div class="atril-songs">
+        <section class="atril-list" aria-labelledby="atrilListTitle">
+            <div class="section-head"><h3 id="atrilListTitle" class="section-head__title" data-i18n="atril.playlist">LISTA</h3></div>
+            <div class="atril-list__tools">
+                <select id="atrilLists" class="presets__select atril-select" aria-label="Listas guardadas" data-i18n-aria-label="atril.saved_lists"></select>
+                <button id="atrilListPlay" class="btn" type="button" data-i18n="atril.play_list">▶ LISTA</button>
+                <button id="atrilListClear" class="btn" type="button" data-i18n="atril.clear">VACIAR</button>
+            </div>
+            <p id="atrilListNote" class="atril-list__note" hidden></p>
+            <ol id="atrilPlaylist" class="atril-rows"></ol>
+            <p id="atrilListEmpty" class="atril-list__note" data-i18n="atril.playlist_empty" hidden>La lista está vacía: sumá canciones con «+ LISTA».</p>
+        </section>
+        <section class="atril-list" aria-labelledby="atrilLibraryTitle">
+            <div class="section-head"><h3 id="atrilLibraryTitle" class="section-head__title" data-i18n="atril.library">BIBLIOTECA</h3></div>
+            <div class="atril-list__tools">
+                <input id="atrilSearch" class="library-tools__search atril-search" type="search" autocomplete="off" spellcheck="false"
+                       placeholder="Buscar" data-i18n-placeholder="atril.search" aria-label="Buscar" data-i18n-aria-label="atril.search">
+            </div>
+            <ul id="atrilLibrary" class="atril-rows"></ul>
+        </section>
+    </div>
+</section>
+
+<!-- Why nothing works now: no computer, no connection -->
+<div id="atrilOverlay" class="atril-overlay" role="alert" hidden>
+    <div class="atril-overlay__box">
+        <p id="atrilOverlayText" class="atril-overlay__text"></p>
+        <p id="atrilOverlayHint" class="atril-overlay__hint" data-i18n="atril.offline_hint" hidden>Si no vuelve, tocá REINTENTAR. Si la computadora cambió de red o de dirección, abrí Preferencias › Atril allí y escaneá el código de nuevo.</p>
+        <button id="atrilRetry" class="seg atril-overlay__retry" type="button" data-i18n="atril.retry" hidden>REINTENTAR</button>
+    </div>
+</div>
+<p id="atrilToast" class="atril-toast" role="status" hidden></p>
+
+<!-- Vendored socket.io-client 4.8.4 (MIT): the same file and hash as index.html. -->
+<script src="{{ url_for('static', filename='vendor/socket.io/socket.io.min.js') }}"
+        integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1"></script>
+<!-- Vendored alphaTab 1.9.0 (MPL-2.0), patched: the same file and hash as index.html. -->
+<script src="{{ url_for('static', filename='vendor/alphatab/alphaTab.min.js') }}"
+        integrity="sha384-j6OtWIiPpK36NFep9dHXlzD1P2G4xwcdLgA2kWBJJz9TNxE+kgeU8YViUOA+kr9M"></script>
+<script src="{{ url_for('static', filename='js/alphatab_guard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+<!-- tabs.js for its pure helpers only (atril-tab.js says which) -->
+<script src="{{ url_for('static', filename='js/tabs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/atril-clock.js') }}"></script>
+<script src="{{ url_for('static', filename='js/atril-page.js') }}"></script>
+<script src="{{ url_for('static', filename='js/atril-tab.js') }}"></script>
+</body>
+</html>

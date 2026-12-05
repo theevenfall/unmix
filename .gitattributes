@@ -1,0 +1,10 @@
+# Store text files with LF in the repo and check them out with LF on every OS,
+# so shell scripts keep working on Linux/macOS even when edited on Windows.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run reliably in cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Vendored third-party files: byte-identical, their SRI hash is pinned.
+src/stem_remover/static/vendor/** -text

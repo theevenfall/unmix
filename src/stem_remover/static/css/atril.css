@@ -1,0 +1,403 @@
+/* The tablet page (templates/atril.html, js/atril-page.js; docs/atril.md).
+   It is the app's look, made bigger: its parts keep styles.css's classes (lcd,
+   transport-bar, knob, seg, section, strip__name, btn-sm, section-head, karaoke...),
+   so every theme dresses the tablet as it dresses the computer. This file only sizes
+   and lays them out for an 11" tablet on a stand, read from a step away and touched
+   with an instrument in hand: no target under 64 px. Colours come from the theme's
+   variables only (tests/test_styles.py checks this file too). Nothing glides. */
+
+.atril {
+    --atril-gap: 10px;
+    --atril-touch: 72px;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg-fill, var(--bg));
+    font-size: 18px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    overscroll-behavior: none;
+}
+.atril button, .atril select, .atril input, .atril a, .atril canvas { touch-action: manipulation; }
+.atril :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* --- The app's controls, at a finger's size ------------------------------------------- */
+
+.atril .btn { min-height: 64px; padding: 0 20px; font-size: 18px; font-weight: 700; text-decoration: none; }
+.atril .seg { min-height: var(--atril-touch); padding: 0 22px; font-size: 18px; font-weight: 700; }
+.atril .segmented--inline .seg { min-height: var(--atril-touch); padding: 0 22px; font-size: 18px; }
+.atril .section-head { min-height: 56px; padding: 6px 14px; }
+.atril .section-head__title { font-size: 18px; }
+.atril .lcd__time { font-size: 46px; }
+.atril .lcd__total { font-size: 18px; }
+.atril .lcd__of, .atril .lcd__label { font-size: 13px; }
+.atril .lcd__barnum { font-size: 40px; }
+/* The ghost digits (styles.css ::before) sit on their own number. */
+.atril .lcd__time { position: relative; }
+.atril .lcd__bar { padding-left: 18px; gap: 6px; }
+.atril .practice-modes__btn { min-height: 88px; padding: 0 20px; font-size: 18px; font-weight: 700; }
+.atril .knob__btn { font-size: 30px; }
+.atril .knob__name { font-size: 15px; }
+.atril .knob__value { font-size: 36px; }
+.atril .btn-sm { height: 64px; font-size: 22px; }
+.atril .readout { font-size: 18px; padding: 4px 0; }
+.atril .strip__name { padding: 10px 0; font-size: 17px; }
+
+/* --- 1. The picker ------------------------------------------------------------------- */
+
+.atril-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    height: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+}
+.atril-picker__brand { display: flex; align-items: center; gap: 16px; }
+.atril-picker__brand .brand__logo { width: 270px; height: 78px; }
+.atril-picker__name { font-family: var(--display); font-size: 40px; font-weight: 800; letter-spacing: var(--title-spacing); }
+.atril-picker__head { width: min(100%, 1200px); box-sizing: border-box; justify-content: center; }
+.atril-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--atril-gap);
+    width: min(100%, 1200px);
+}
+.atril-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 18px;
+    aspect-ratio: 3 / 4;
+    padding: 0 0 6px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: var(--strip-bg);
+    color: var(--text-strong);
+    text-decoration: none;
+    box-shadow: var(--shadow-panel);
+}
+.atril-card:active { background: var(--control-hover); }
+.atril-card__icon { align-self: center; width: 46%; margin: auto 0; fill: var(--stem-color, var(--primary)); }
+.atril-card__hole { fill: var(--strip-bg); }
+.atril-card__line { fill: none; stroke: var(--stem-color, var(--primary)); stroke-width: 4; stroke-linecap: round; }
+.atril-card__name.strip__name { margin: 0 6px; padding: 14px 0; font-size: 26px; }
+
+/* --- 2. The stage -------------------------------------------------------------------- */
+
+.atril-stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: 100%;
+    padding: var(--atril-gap) var(--atril-gap) calc(var(--atril-gap) + env(safe-area-inset-bottom, 0px));
+    gap: var(--atril-gap);
+    box-sizing: border-box;
+}
+
+.atril-top { display: flex; align-items: stretch; gap: var(--atril-gap); min-width: 0; }
+.atril-top__instrument.btn {
+    min-width: 132px;
+    border-left: 8px solid var(--stem-color, var(--primary));
+    font-family: var(--display);
+    text-transform: uppercase;
+    color: var(--text-strong);
+}
+.atril-lcd { flex: none; min-width: 300px; padding: 8px 16px; }
+.atril-top__song { display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 0; }
+.atril-top__title, .atril-top__artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atril-top__title { font-family: var(--display); font-size: 28px; font-weight: 800; color: var(--text-strong); }
+.atril-top__artist { font-size: 15px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+.atril-top__facts { align-self: center; font-family: var(--mono); font-size: 20px; color: var(--text-dim); white-space: nowrap; }
+.atril-top__sheets { align-self: center; }
+.atril-link { align-self: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); }
+.atril-link.is-off { background: var(--error); }
+
+.atril-view {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-panel);
+    background: var(--panel);
+}
+.atril-view__empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 28px; color: var(--text-dim); }
+
+/* The whole song along the bottom: the toolbar's waveform and its parts. */
+.atril-clip { border: 1px solid var(--edge); }
+.atril-wave { display: block; width: 100%; height: 76px; cursor: pointer; }
+.atril .atril-sections { height: 40px; }
+.atril .atril-sections .section { font-size: 16px; line-height: 36px; padding-left: 8px; top: 2px; bottom: 2px; white-space: nowrap; }
+
+.atril-bottom { display: flex; align-items: stretch; gap: var(--atril-gap); flex-wrap: wrap; }
+.atril-transport { flex: 1 1 520px; }
+.atril .atril-transport button { height: 100px; font-size: 26px; }
+.atril-transport svg { width: 36px; height: 32px; }
+.atril-transport .transport-bar__play { flex: 1.6; }
+.atril-pauseicon { display: none; }
+.transport-bar__play[aria-pressed="true"] .atril-playicon { display: none; }
+.transport-bar__play[aria-pressed="true"] .atril-pauseicon { display: block; }
+.atril-toggles { display: flex; align-items: stretch; gap: var(--atril-gap); }
+.atril-toggle { min-width: 150px; }
+.atril-toggles__click .seg { height: 100%; min-height: 88px; }
+.atril-toggles .practice-bar__loop { display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 0 20px; font-size: 18px; font-weight: 700; }
+.atril-toggles .practice-bar__loop svg { width: 30px; height: 24px; }
+
+/* --- Views ----------------------------------------------------------------------------- */
+
+/* BATERÍA: the part (its colour, its name), how far to the next, the beats of the bar,
+   then the bars around, a page at a time. */
+.atril-drums {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 16px;
+}
+.atril-drums__head { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.atril-drums__part.section {
+    position: static;
+    flex: none;
+    max-width: 60%;
+    padding: 6px 24px;
+    border: 0;
+    font-size: 40px;
+    font-weight: 800;
+    opacity: 1;
+    white-space: nowrap;
+    cursor: default;
+}
+.atril-drums__part:empty { display: none; }
+.atril-drums__next { font-size: 30px; font-weight: 700; color: var(--text-dim); }
+.atril-drums__beats { display: flex; justify-content: center; gap: 22px; min-height: 60px; }
+.atril-beat {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid var(--edge);
+    background: var(--control);
+}
+.atril-beat.is-first { border-color: var(--highlight); }
+.atril-beat.is-on { background: var(--lcd-text); box-shadow: var(--glow); }
+.atril-beat.is-first.is-on { background: var(--highlight); }
+/* The click at hand (on/off, its level, the note value it counts) and the master's volume, one row. */
+.atril-drums__controls { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px 24px; }
+.atril-master.knob { width: 280px; height: 72px; grid-template-columns: 80px minmax(0, 1fr) 80px; }
+.atril-click { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; }
+.atril-click__on.seg { min-width: 130px; }
+.atril-click__level.knob { width: 300px; height: 72px; grid-template-columns: 80px minmax(0, 1fr) 80px; }
+.atril-click .seg { min-height: 72px; }
+.atril-click__notes .seg { padding: 0 16px; }
+.atril-note__icon { margin-right: 8px; font-size: 26px; line-height: 1; vertical-align: -3px; }
+.atril-drums__clip { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; border: 1px solid var(--edge); }
+.atril-drums__clip .atril-wave { height: 100%; min-height: 0; }
+
+/* GUITARRA / BAJO until the tab: the chord now and the next, big. */
+.atril-chords { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.atril-chords__part.section { position: static; padding: 8px 24px; border: 0; font-size: 32px; font-weight: 800; opacity: 1; cursor: default; }
+.atril-chords__part:empty { display: none; }
+.atril-chords__pair { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 24px; row-gap: 8px; }
+.atril-chords__label { font-size: 18px; font-weight: 700; letter-spacing: 0.2em; color: var(--text-dim); }
+.atril-chords__now { font-family: var(--chord-font); font-size: 150px; font-weight: 700; line-height: 1; color: var(--chord-hi); }
+.atril-chords__next { font-family: var(--chord-font); font-size: 64px; font-weight: 700; color: var(--text-dim); }
+
+/* GUITARRA / BAJO: the app's tab view (tabs.css), its bar sized for a finger. */
+.atril-tab.tabs { position: absolute; inset: 0; }
+.atril-tab__bar.tabs__bar { gap: 10px; padding: 8px 10px; flex-wrap: nowrap; }
+.atril-tab__bar .btn { min-width: 64px; font-size: 22px; }
+.atril-tab__track { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--display); font-size: 20px; font-weight: 800; color: var(--text-strong); }
+.atril-tab__note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; color: var(--text-dim); }
+.atril-tab__note:empty { flex: 0 0 0; }
+.atril-tab__scroll.tabs__scroll { flex: 1 1 auto; overscroll-behavior: contain; }
+
+/* VOCES: the app's karaoke, held in the view instead of over the whole screen. */
+.atril-karaoke.karaoke { position: absolute; inset: 0; z-index: auto; }
+.atril-karaoke .karaoke__top { min-height: 0; padding: 16px 24px 0; justify-content: center; }
+.atril-karaoke .karaoke__stage { --k-size: calc(clamp(34px, 5vw, 76px) * var(--k-zoom)); }
+.atril-karaoke__bottom.karaoke__bottom { grid-template-columns: auto; justify-content: center; padding: 0 24px 16px; }
+/* The countdown sits over the lines already sung: on the part label's glass, it stays legible. */
+.atril-karaoke .karaoke__gap { top: 14%; }
+.atril-karaoke .karaoke__gap-text, .atril-karaoke .karaoke__note { padding: 6px 18px; border-radius: 999px;
+    background: var(--k-shade-deep); border: 1px solid var(--k-glass-edge); }
+
+/* --- Sheets: over the stage, at once ----------------------------------------------------- */
+
+.atril-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: var(--atril-gap);
+    padding: var(--atril-gap);
+    box-sizing: border-box;
+    background: var(--window);
+}
+.atril-sheet[hidden] { display: none; }
+.atril-sheet__head { justify-content: space-between; }
+
+.atril-mix { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+.atril-strips { display: flex; gap: var(--atril-gap); flex: 1; min-height: 0; overflow-x: auto; }
+.atril-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    flex: 1 1 0;
+    min-width: 96px;
+    padding: 8px 4px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--stem-color, var(--strip-bg)) var(--strip-tint), var(--strip-bg));
+}
+.atril-strip.is-silent { opacity: 0.55; }
+.atril-strip .readout { margin: 0 3px; }
+.atril-strip__fader {
+    align-self: center;
+    flex: 1;
+    min-height: 120px;
+    width: 64px;
+    margin: 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+}
+.atril-strip__fader::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; background: var(--fader-track); }
+.atril-strip__fader::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 60px;
+    height: 34px;
+    margin-left: -25px;
+    border: 1px solid var(--fader-cap-edge);
+    border-radius: var(--radius);
+    background: var(--fader-cap);
+}
+.atril-strip__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 3px; }
+.atril-strip__solo-row { grid-column: 1 / -1; }
+
+.atril-knobs { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px 16px; }
+.atril-knob.knob { height: 96px; width: 340px; grid-template-columns: 88px minmax(0, 1fr) 88px; }
+.atril-knob--tempo.knob { width: 500px; grid-template-columns: 80px 80px minmax(0, 1fr) 80px 80px; }
+.atril-knob .knob__btn + .knob__btn { border-left: 1px solid var(--edge); }
+
+.atril-songs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+.atril-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.atril-list__tools { display: flex; gap: 8px; }
+.atril-select.presets__select { flex: 1; min-width: 0; max-width: none; min-height: 64px; padding: 0 12px; font-size: 18px; }
+.atril-search.library-tools__search { min-height: 64px; padding: 0 14px; font-size: 20px; user-select: text; -webkit-user-select: text; }
+.atril-list__note { margin: 0; font-size: 17px; color: var(--text-dim); }
+.atril-list__note.is-warning { color: var(--warn); }
+.atril-rows { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.atril-row { display: flex; align-items: center; gap: 12px; min-height: 80px; padding: 4px 8px; border-bottom: 1px solid var(--row-edge); }
+.atril-row.is-current { background: var(--selected); }
+.atril-row__cover { flex: none; width: 64px; height: 64px; border-radius: var(--radius); background: var(--slot); object-fit: cover; }
+.atril-row__cover--none {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--cover-ink);
+    background: var(--control);
+}
+.atril-row__main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 72px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+.atril-row__title, .atril-row__artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atril-row__title { font-size: 21px; font-weight: 700; color: var(--text-strong); }
+.atril-row__artist { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
+.atril-row .btn { min-width: 64px; }
+
+/* --- Overlay and toast ------------------------------------------------------------------- */
+
+.atril-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background: var(--backdrop);
+}
+.atril-overlay[hidden] { display: none; }
+.atril-overlay__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    max-width: 720px;
+    padding: 32px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-panel);
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+    text-align: center;
+}
+.atril-overlay__text {
+    margin: 0;
+    font-size: 28px;
+    color: var(--text-strong);
+}
+.atril-overlay__hint { margin: 0; font-size: 20px; color: var(--text-dim); }
+.atril-overlay__hint[hidden], .atril-overlay__retry[hidden] { display: none; }
+.atril-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 240px;
+    z-index: 30;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 16px 28px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-panel);
+    background: var(--panel-2);
+    box-shadow: var(--shadow-pop);
+    font-size: 20px;
+    color: var(--text-strong);
+}
+
+/* --- Portrait: the toggles under the transport, the song on a line of its own ---------------- */
+
+@media (orientation: portrait) {
+    .atril-top { flex-wrap: wrap; }
+    .atril-top__song { order: 10; flex: 1 1 60%; }
+    .atril-top__facts { order: 11; }
+    .atril-lcd { flex: 1; }
+    .atril-transport { flex-basis: 100%; }
+    .atril-toggles { flex: 1 1 100%; }
+    .atril-toggles > * { flex: 1; }
+    .atril-picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 640px); }
+    .atril-songs { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1.4fr); }
+    .atril-chords__now { font-size: 120px; }
+}
+
+/* A small screen (a phone, a split window): smaller, still easy to hit. */
+@media (max-width: 900px) and (orientation: landscape), (max-width: 600px) {
+    .atril { --atril-touch: 60px; }
+    .atril .atril-transport button { height: 80px; }
+    .atril .lcd__time { font-size: 32px; }
+    .atril .lcd__barnum { font-size: 28px; }
+    .atril-lcd { min-width: 0; }
+    .atril-top__title { font-size: 22px; }
+}

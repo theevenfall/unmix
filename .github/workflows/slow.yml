@@ -1,0 +1,50 @@
+# The slow tests once a week, and on demand (the Run workflow button).
+#
+# They run Demucs for real on short synthetic songs, on the CPU, and need its
+# weights (55 MB, downloaded on the first run): minutes per run, too much for
+# every push (ci.yml runs everything else). Once a week catches a dependency
+# change that breaks real separation before anyone notices, on Linux and on
+# macOS (Apple silicon), where no one on the project can try it.
+name: Slow tests
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  slow:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: true
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Dependencies (CPU torch)
+        if: runner.os == 'Linux'
+        run: bash scripts/ci_sync_cpu.sh
+      - name: Dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: uv sync --locked
+      - name: Slow tests
+        run: uv run --no-sync pytest -m slow

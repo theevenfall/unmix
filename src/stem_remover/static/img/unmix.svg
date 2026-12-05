@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- unMIX: five faders in blue and gold, no plate: lines silver and blue in turn, gold
+       knobs; each shape edged 1px in a slightly darker shade of its own colour -->
+  <g stroke-width="1" vector-effect="non-scaling-stroke">
+  <rect x="45" y="44" width="10" height="168" rx="5" fill="#c8cdd4" stroke="#a7adb6"/>
+  <rect x="85" y="44" width="10" height="168" rx="5" fill="#0b4fae" stroke="#08408f"/>
+  <rect x="125" y="44" width="10" height="168" rx="5" fill="#c8cdd4" stroke="#a7adb6"/>
+  <rect x="165" y="44" width="10" height="168" rx="5" fill="#0b4fae" stroke="#08408f"/>
+  <rect x="205" y="44" width="10" height="168" rx="5" fill="#c8cdd4" stroke="#a7adb6"/>
+  </g>
+  <g fill="#f6c500" stroke="#cfa400" stroke-width="1" vector-effect="non-scaling-stroke">
+    <rect x="31" y="78" width="38" height="24" rx="5"/>
+    <rect x="71" y="148" width="38" height="24" rx="5"/>
+    <rect x="111" y="110" width="38" height="24" rx="5"/>
+    <rect x="151" y="62" width="38" height="24" rx="5"/>
+    <rect x="191" y="128" width="38" height="24" rx="5"/>
+  </g>
+</svg>

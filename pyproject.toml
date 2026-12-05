@@ -1,0 +1,103 @@
+[project]
+name = "stem-remover"
+version = "0.4.0"
+description = "Local web app that separates songs into stems with Demucs and removes the instrument you choose."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    # Atril (the tablet page over the local network, docs/atril.md): a local CA, limited to
+    # private IP addresses, and the HTTPS certificate it signs for this computer.
+    "cryptography>=46",
+    "demucs>=4.1.0",
+    # Tensor reshaping in the vendored BS-RoFormer model (Demucs already pulls it in).
+    "einops>=0.8.2",
+    "flask>=3.0",
+    "flask-socketio>=5.3",
+    # Exports run the page's inserts (COMP, LIMITER, EQ) sample by sample, the worklet's
+    # recursions as written: compiled, a song takes about a second, in plain Python minutes.
+    "numba>=0.68.1",
+    # demucs 4.1.0 imports numpy without declaring it (upstream packaging bug,
+    # fix pending in https://github.com/adefossez/demucs/pull/13).
+    # Intel macOS is stuck on numpy<2 (demucs pins torch<2.3 there); everyone else gets numpy 2.
+    "numpy>=2; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "numpy; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    # Rubber Band pitch shifting for transposing stems. Offline, so the length is
+    # exact (ffmpeg's rubberband filter runs in real-time mode and drifts). GPLv3.
+    "pedalboard>=0.9.26",
+    # Per-OS user cache directory for job files.
+    "platformdirs>=4.13.5",
+    # Declarative validation of API requests, with readable errors.
+    "pydantic>=2.14.1",
+    # Rotary position embeddings in the vendored BS-RoFormer model's attention.
+    "rotary-embedding-torch>=0.8.9",
+    # A weights format that cannot hold code: the BS-RoFormer checkpoint (a pickle) is
+    # converted once, after its hash is verified, and only the converted file is loaded.
+    "safetensors>=0.8.0",
+    # The Atril pairing QR code, drawn as SVG on the server (pure Python, no dependencies).
+    "segno>=1.6",
+    # Exact float32 WAV I/O for mixing stems (numpy and the stdlib wave module can't read float WAV).
+    "soundfile>=0.14.0",
+    "torch>=2.1",
+    # Imported directly (server.py, carry.py: HTTP errors, request parsing), so declared,
+    # not left to Flask's own requirement. Flask already installs it: no new package.
+    "werkzeug>=3.1.9",
+    # "default" pulls yt-dlp-ejs, required for YouTube; "deno" ships the JS runtime it needs.
+    "yt-dlp[default,deno]",
+]
+
+[project.scripts]
+stem-remover = "stem_remover.launch:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14"]
+build-backend = "uv_build"
+
+# CUDA 13.0 wheels on Windows/Linux: needs NVIDIA drivers >= 580 and a Turing (RTX 20) or newer
+# GPU; cu126 lacks Blackwell (RTX 50) kernels. Also runs on CPU.
+# macOS uses the default PyPI wheels, which include MPS (Apple Silicon) support.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "mir-eval>=0.8.2",
+    "mutagen>=1.48.1",
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.1.1",
+    "pytest-randomly>=5.1.0",
+    "pytest-socket>=0.8.1",
+    "pytest-timeout>=2.4.0",
+    "ruff>=0.17.2",
+    # The script that drives Chrome over DevTools (bench_play) imports it;
+    # python-engineio already installs it.
+    "simple-websocket>=1.1.0",
+]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify.
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+# Line length is the formatter's job; long strings it cannot split are not worth a lint error.
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The slow tests are left out unless asked for: uv run pytest -m slow
+# --allow-hosts (pytest-socket): a test that connects anywhere but loopback fails, so
+# "no network in tests" is enforced, not a convention (child processes are not covered).
+# pytest-randomly shuffles the order each run (it prints the seed;
+# --randomly-seed=N replays that order, -p no:randomly turns it off) and pytest-timeout fails a hung test instead of the CI job.
+addopts = [
+    "-ra", "--strict-markers", "-m", "not slow", "--allow-hosts=127.0.0.1,::1",
+]
+timeout = 300
+markers = [
+    "slow: runs Demucs and ffmpeg end to end, minutes; only with -m slow",
+]

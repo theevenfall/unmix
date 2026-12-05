@@ -1,0 +1,70 @@
+# Lint and tests on every pull request and every push to main. A push to
+# another branch runs nothing on its own: its pull request does (one run, not two).
+#
+# The tests marked "slow" (Demucs end to end) need the real model and minutes
+# of CPU per song: pytest leaves them out unless asked (uv run pytest -m slow), a
+# local step. Everything else runs here, the browser harness included, on Linux
+# and Windows, and on macOS (Apple silicon, Demucs only): no one on the project has a
+# Mac, so this job is how a change that breaks it is seen.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:  # the Run workflow button in the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10  # GitHub's default is six hours
+    steps:
+      # Actions are pinned by commit SHA: a tag can be moved, a SHA cannot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      # Every hook, not only ruff: check-added-large-files keeps audio out of history.
+      - name: Hooks
+        run: uv run --locked --only-group dev pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30  # a hung test fails here, not after six hours
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: true
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Dependencies (CPU torch)
+        if: runner.os != 'macOS'
+        run: bash scripts/ci_sync_cpu.sh
+      # The lock's macOS torch comes from PyPI already (no CUDA): installed as locked.
+      - name: Dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: uv sync --locked
+      - name: Tests
+        run: uv run --no-sync pytest
