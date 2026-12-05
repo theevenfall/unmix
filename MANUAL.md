@@ -38,19 +38,19 @@ rights to.
 
 The easy way is the installer for Windows or Mac, from the
 [latest release](https://github.com/theevenfall/unmix/releases/latest): open it and follow
-it (the [README](README.md#easy-install-windows-and-mac) explains the warning Windows or
+it (the [README](README.md#download) explains the warning Windows or
 macOS shows the first time). It downloads Python and the libraries once, so it needs the
 Internet and a few minutes. Then open **UnMIX** from the Start menu (Windows) or
 Applications (Mac).
 
-From the source code (and on Linux), installing is in the [README](README.md#install): you
+From the source code (and on Linux), installing is in the [README](README.md#run-from-source): you
 need [uv](https://docs.astral.sh/uv/) and ffmpeg, then `uv sync` in the program's folder.
 To open it:
 
 - **Windows:** `run_web.bat`, or make the "UnMIX 1.0" shortcut once with
   `uv run python -m scripts.make_shortcut` and use that.
 - **macOS:** `./run_web.sh`, or make the "UnMIX 1.0" app in `~/Applications` with the same
-  command (see [macOS](README.md#macos)).
+  command (see [macOS](README.md#run-from-source)).
 - **Linux:** `./run_web.sh`.
 
 UnMIX shows a small start-up window, then opens its page in a window of its own (Chrome or
@@ -362,7 +362,7 @@ to or export leaves your computer. Details in the [legal notice](LEGAL.md), sect
 ## 21. Common problems
 
 - **It doesn't start and says ffmpeg is missing:** install it (see
-  [Requirements](README.md#requirements)) and open a new terminal.
+  [Requirements](README.md#run-from-source)) and open a new terminal.
 - **It says the port is in use:** another UnMIX is open; close it with its power button.
 - **Separating is very slow:** without a GPU, Demucs takes about as long as the song;
   BS-RoFormer, much longer. Preferences › Separation and analysis shows which device each

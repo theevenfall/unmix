@@ -50,6 +50,7 @@ APP_FILES = [
     "DEMO-LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
+    "README.es.md",
     "MANUAL.md",
     "MANUAL.es.md",
 ]

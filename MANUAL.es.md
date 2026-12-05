@@ -38,19 +38,19 @@ tengas derechos.
 
 Lo más fácil es el instalador para Windows o Mac, de la
 [última versión](https://github.com/theevenfall/unmix/releases/latest): abrilo y seguilo
-(el [README](README.md#instalación-fácil-windows-y-mac) explica el aviso que muestra Windows
+(el [README](README.es.md#descarga) explica el aviso que muestra Windows
 o macOS la primera vez). Descarga Python y las bibliotecas una sola vez, así que necesita
 Internet y unos minutos. Después abrí **UnMIX** desde el menú Inicio (Windows) o
 Aplicaciones (Mac).
 
 Desde el código fuente (y en Linux), la instalación está en el
-[README](README.md#instalación): necesitás [uv](https://docs.astral.sh/uv/) y ffmpeg, y
+[README](README.es.md#usarlo-desde-el-código): necesitás [uv](https://docs.astral.sh/uv/) y ffmpeg, y
 después `uv sync` en la carpeta del programa. Para abrirlo:
 
 - **Windows:** `run_web.bat`, o creá una vez el acceso directo «UnMIX 1.0» con
   `uv run python -m scripts.make_shortcut` y usá ese.
 - **macOS:** `./run_web.sh`, o creá la app «UnMIX 1.0» en `~/Applications` con el mismo
-  comando (ver [macOS](README.md#macos-1)).
+  comando (ver [macOS](README.es.md#usarlo-desde-el-código)).
 - **Linux:** `./run_web.sh`.
 
 UnMIX muestra una ventanita de inicio y después abre su página en una ventana propia
@@ -373,7 +373,7 @@ secciones 7 a 9 y 12.
 
 ## 21. Problemas frecuentes
 
-- **No arranca y dice que falta ffmpeg:** instalalo (ver [Requisitos](README.md#requisitos))
+- **No arranca y dice que falta ffmpeg:** instalalo (ver [Requisitos](README.es.md#usarlo-desde-el-código))
   y abrí una terminal nueva.
 - **Dice que el puerto está en uso:** ya hay otro UnMIX abierto; cerralo con su botón de
   encendido.
