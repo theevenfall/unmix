@@ -90,7 +90,9 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           app="$LOCALAPPDATA/Programs/UnMIX"
-          "$app/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART
+          # It copies itself to a temporary folder, runs from there and this one ends
+          # with 127: what counts is the folder going away.
+          "$app/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART || true
           for i in $(seq 60); do [ -e "$app" ] || exit 0; sleep 2; done
           echo "still there: $app"; exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
