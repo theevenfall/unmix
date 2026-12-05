@@ -11,6 +11,22 @@ APP_NAME = "unmix"
 # Shown in the app window's title and the shortcut's name.
 APP_TITLE = "UnMIX 1.0"
 WORK_DIR_ENV = "STEM_REMOVER_WORK_DIR"
+# Where the installers put ffmpeg and ffprobe: beside src/, in the installed copy.
+# A git checkout has none and finds them on PATH.
+TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
+
+
+def use_bundled_tools(environ=None, tools=TOOLS_DIR):
+    """Put the installers' tools folder first on PATH, when there is one, so every
+    lookup (shutil.which, subprocess, yt-dlp) finds the ffmpeg they shipped.
+    Returns whether it did."""
+    environ = os.environ if environ is None else environ
+    if not tools.is_dir():
+        return False
+    path = environ.get("PATH", "")
+    if path.split(os.pathsep)[0] != str(tools):
+        environ["PATH"] = os.pathsep.join(p for p in (str(tools), path) if p)
+    return True
 
 
 def work_dir() -> Path:

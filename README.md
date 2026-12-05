@@ -100,6 +100,25 @@ you back the song rebuilt your way.
 - **Spanish or English:** the interface follows your browser's language; switch it in
   Preferences › General.
 
+### Easy install (Windows and Mac)
+
+Download the installer from the [latest release](https://github.com/theevenfall/unmix/releases/latest)
+and open it: no terminal, no administrator.
+
+- **Windows 10/11 (64-bit):** `UnMIX-<version>-setup.exe`. It installs into your user
+  folder, then downloads Python and the separation libraries (about 3 GB, a few minutes)
+  and leaves UnMIX in the Start menu. The installer is not signed, so Windows may show
+  *Windows protected your PC*: click *More info* › *Run anyway*. Uninstall it from
+  Settings › Apps: it asks whether to delete your library too.
+- **macOS 14 or later, Apple silicon:** `UnMIX-<version>-macOS.dmg`. Open it and drag
+  UnMIX to Applications. The app is not signed by Apple: the first time, macOS refuses to
+  open it; go to System Settings › Privacy & Security and click *Open Anyway*. The first
+  start downloads Python and the libraries (about 1 GB). To uninstall it, open *Uninstall
+  UnMIX* from the same .dmg (dragging the app to the Trash leaves its downloads behind).
+  Never tried on a real Mac yet.
+
+The rest of this section is for running it from the source code (and for Linux).
+
 ### Requirements
 
 | | Windows | Linux / macOS |
@@ -341,6 +360,25 @@ devuelve la canción armada a tu gusto.
   automáticamente.
 - **Castellano o inglés:** la interfaz sigue el idioma del navegador; se cambia en
   Preferencias › General.
+
+### Instalación fácil (Windows y Mac)
+
+Descargá el instalador de la [última versión](https://github.com/theevenfall/unmix/releases/latest)
+y abrilo: sin terminal y sin administrador.
+
+- **Windows 10/11 (64 bits):** `UnMIX-<versión>-setup.exe`. Se instala en tu carpeta de
+  usuario, descarga Python y las bibliotecas de separación (unos 3 GB, unos minutos) y deja
+  UnMIX en el menú Inicio. El instalador no está firmado, así que Windows puede mostrar
+  *Windows protegió su PC*: hacé clic en *Más información* › *Ejecutar de todas formas*. Se
+  desinstala desde Configuración › Aplicaciones, que pregunta si borrar también tu biblioteca.
+- **macOS 14 o posterior, Apple silicon:** `UnMIX-<versión>-macOS.dmg`. Abrilo y arrastrá
+  UnMIX a Aplicaciones. La app no está firmada por Apple: la primera vez macOS no la deja
+  abrir; andá a Configuración del Sistema › Privacidad y seguridad y hacé clic en *Abrir
+  igualmente*. El primer arranque descarga Python y las bibliotecas (cerca de 1 GB). Para
+  desinstalarlo, abrí *Uninstall UnMIX* del mismo .dmg (arrastrar la app a la Papelera deja
+  sus descargas). Todavía no se probó en una Mac real.
+
+El resto de esta sección es para usarlo desde el código fuente (y para Linux).
 
 ### Requisitos
 

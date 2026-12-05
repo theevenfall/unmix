@@ -1106,7 +1106,7 @@ function initDonate() {
 // dismissed (Esc and its close are refused); declining closes UnMIX. The preferences'
 // Programa page opens it again to read. A new LEGAL_VERSION asks again.
 
-const LEGAL_VERSION = '2026-12-04';  // LEGAL.md's "Version"
+const LEGAL_VERSION = '2026-12-05';  // LEGAL.md's "Version"
 const LEGAL_KEY = 'stem_remover.legal_accepted';
 const LEGAL_SECTIONS = ['intro', 'who', 'licence', 'warranty', 'liability', 'use', 'copyright', 'youtube',
     'services', 'models', 'tabs', 'health', 'privacy', 'security', 'donate', 'marks', 'notices', 'changes', 'general'];

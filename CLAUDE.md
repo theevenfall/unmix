@@ -55,7 +55,7 @@ build's.
 ## Gotchas
 
 Longer notes per area live in `docs/` (analysis, tabs, inserts, lyrics, library, ui, console,
-preview, stem-cache, separation, guitar-pan, launcher, atril; ADRs in `docs/adr/`): read the
+preview, stem-cache, separation, guitar-pan, launcher, installers, atril; ADRs in `docs/adr/`): read the
 one for the area before changing it, and keep its measurements and dropped ideas up to date.
 
 - Layout: `server.py` is the Flask app, its routes, previews and startup; `pipeline.py` what a
@@ -137,5 +137,9 @@ one for the area before changing it, and keep its measurements and dropped ideas
 - Demo song (`demo.py`, `docs/library.md`): a zip in the GitHub release, pinned by SHA-256 and
   size, built by `scripts.make_demo_pack`; never commit it nor its audio. All rights reserved
   (`DEMO-LICENSE.md`). Offered once to an empty library; nothing downloads unasked.
+- Installers (`docs/installers.md`): `scripts.build_installer` makes the Windows .exe (Inno
+  Setup) and the macOS .dmg; light: code, uv and ffmpeg pinned by SHA-256 (`PINS`), Python
+  and the lock downloaded by `uv sync` on install. The bundled ffmpeg is `paths.TOOLS_DIR`.
+  The `Installers` workflow builds and installs both; a tag `v*` drafts a release.
 - Updating yt-dlp by hand (`ytdlp_update.py`): installed into `work_dir()/yt-dlp/<version>`,
   never into the venv nor uv.lock; delete the folder to undo it.

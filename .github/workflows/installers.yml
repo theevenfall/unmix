@@ -1,0 +1,113 @@
+# The installers (scripts.build_installer, docs/installers.md): UnMIX-<version>-setup.exe
+# on Windows and UnMIX-<version>-macOS.dmg on macOS (Apple silicon). Each is built,
+# installed here as a user would (Windows: silently; macOS: the app's first start), and
+# checked: the app imports with its locked packages and finds the ffmpeg it carries.
+#
+# On demand (the Run workflow button) they end as the run's artifacts. A tag v* also
+# puts them in a draft release of that tag, for someone to read and publish by hand.
+name: Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      CHECK: |
+        import shutil, subprocess
+        from stem_remover import paths, server  # every locked package imports
+        assert paths.use_bundled_tools()
+        found = shutil.which("ffmpeg")
+        assert found and found.startswith(str(paths.TOOLS_DIR)), found
+        out = subprocess.run([found, "-hide_banner", "-encoders"], capture_output=True, text=True)
+        assert "libmp3lame" in out.stdout, "no MP3 encoder"
+        print("ok:", found)
+
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: Inno Setup
+        if: runner.os == 'Windows'
+        run: choco install innosetup --version 6.7.3 -y --no-progress
+      - name: Build
+        run: uv run --no-project --with platformdirs python -m scripts.build_installer
+
+      - name: Install and check (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          ./build/installer/UnMIX-*-setup.exe //VERYSILENT //SUPPRESSMSGBOXES //NORESTART //LOG=install-setup.log
+          app="$LOCALAPPDATA/Programs/UnMIX"
+          cat "$app/install.log" | tail -5
+          cd "$app" && ./uv/uv.exe run --frozen --no-dev python -c "$CHECK"
+      - name: Install and check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach build/installer/UnMIX-*-macOS.dmg -mountpoint /tmp/unmix -nobrowse
+          mkdir -p "$HOME/Applications"
+          cp -R /tmp/unmix/UnMIX.app "/tmp/unmix/Uninstall UnMIX.app" "$HOME/Applications/"
+          hdiutil detach /tmp/unmix
+          UNMIX_SETUP_ONLY=1 "$HOME/Applications/UnMIX.app/Contents/MacOS/unmix"
+          cd "$HOME/Library/Application Support/UnMIX/app"
+          tail -5 ../install.log
+          UV_PYTHON_INSTALL_DIR="$HOME/Library/Application Support/UnMIX/python" \
+            ./uv/uv run --frozen --no-dev python -c "$CHECK"
+      - name: Uninstall and check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$HOME/Library/Caches/unmix/jobs"
+          UNMIX_UNINSTALL_YES=1 UNMIX_UNINSTALL_LIBRARY=1             "$HOME/Applications/Uninstall UnMIX.app/Contents/MacOS/unmix"
+          for gone in "$HOME/Applications/UnMIX.app" "$HOME/Library/Application Support/UnMIX"               "$HOME/Library/Caches/unmix"; do
+            [ ! -e "$gone" ] || { echo "still there: $gone"; exit 1; }
+          done
+      - name: Uninstall and check (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          app="$LOCALAPPDATA/Programs/UnMIX"
+          "$app/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART
+          for i in $(seq 60); do [ -e "$app" ] || exit 0; sleep 2; done
+          echo "still there: $app"; exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: installer-${{ runner.os }}
+          path: build/installer/UnMIX-*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # the draft release, and only here
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd installers && sha256sum UnMIX-* > SHA256SUMS.txt
+          gh release create "$TAG" UnMIX-* SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --draft --title "UnMIX $TAG" --notes "Installers for Windows and macOS (Apple silicon)."

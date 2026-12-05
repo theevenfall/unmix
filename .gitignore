@@ -30,3 +30,7 @@ mp3_tmp/
 
 # The demo song pack (scripts.make_demo_pack): a release file, never in git
 unmix-demo*.zip
+
+# What scripts.build_installer downloads and makes
+/build/
+/tools/

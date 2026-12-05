@@ -36,10 +36,16 @@ tengas derechos.
 
 ## 1. Instalar y abrir
 
-La instalación está en el [README](README.md#instalación): necesitás
-[uv](https://docs.astral.sh/uv/) y ffmpeg, y después `uv sync` en la carpeta del programa.
+Lo más fácil es el instalador para Windows o Mac, de la
+[última versión](https://github.com/theevenfall/unmix/releases/latest): abrilo y seguilo
+(el [README](README.md#instalación-fácil-windows-y-mac) explica el aviso que muestra Windows
+o macOS la primera vez). Descarga Python y las bibliotecas una sola vez, así que necesita
+Internet y unos minutos. Después abrí **UnMIX** desde el menú Inicio (Windows) o
+Aplicaciones (Mac).
 
-Para abrirlo:
+Desde el código fuente (y en Linux), la instalación está en el
+[README](README.md#instalación): necesitás [uv](https://docs.astral.sh/uv/) y ffmpeg, y
+después `uv sync` en la carpeta del programa. Para abrirlo:
 
 - **Windows:** `run_web.bat`, o creá una vez el acceso directo «UnMIX 1.0» con
   `uv run python -m scripts.make_shortcut` y usá ese.

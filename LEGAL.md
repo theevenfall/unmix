@@ -2,7 +2,7 @@
 
 [English](#english) · [Español](#español)
 
-Version 2026-12-04 · Versión del 2026-12-04
+Version 2026-12-05 · Versión del 2026-12-05
 
 The app shows this same text and asks you to accept it before you use it
 (`tests/test_legal.py` keeps both equal). · La app muestra este mismo texto y te
@@ -22,7 +22,7 @@ UnMIX is a personal, non-commercial project published under the name The Evenfal
 
 ### 2. Licence
 
-The Software's code is published under the MIT License (the LICENSE file). Parts written by others keep their own licences and notices (the THIRD_PARTY_NOTICES.md file). Material that is not code, such as the demo song, its tab and its cover, has its own licence, stated next to it.
+The Software's code is published under the MIT License (the LICENSE file). Parts written by others, and the programs the installers carry (uv and FFmpeg), keep their own licences and notices (the THIRD_PARTY_NOTICES.md file). Material that is not code, such as the demo song, its tab and its cover, has its own licence, stated next to it.
 
 This notice adds to those licences and takes away no right they grant. Where they also speak of warranty or liability, every exclusion and limitation of all of them applies.
 
@@ -70,7 +70,7 @@ The Software is not affiliated with, endorsed, sponsored or approved by YouTube,
 
 ### 8. Online services
 
-Some features contact third-party services from your computer when you use them: for example, LRCLIB for lyrics, the models' publishers and Hugging Face to download models, PyPI to update yt-dlp, and GitHub to download the demo song. Those services receive what any website receives (your IP address and the request, such as an artist's name or a song's title) and treat it under their own terms and privacy policies, which you accept when you use them.
+Some features contact third-party services from your computer when you use them: for example, LRCLIB for lyrics, the models' publishers and Hugging Face to download models, PyPI to update yt-dlp, and GitHub to download the demo song. Installing UnMIX also downloads Python and the libraries it uses from their publishers (Python's builds on GitHub, PyPI and PyTorch's download site). Those services receive what any website receives (your IP address and the request, such as an artist's name or a song's title) and treat it under their own terms and privacy policies, which you accept when you use them.
 
 The Author does not run, control nor answer for those services, their content, their availability or what they do with your data. What they return (such as lyrics) belongs to its owners and is shown to you only for your personal use.
 
@@ -136,7 +136,7 @@ UnMIX es un proyecto personal y no comercial publicado bajo el nombre The Evenfa
 
 ### 2. Licencia
 
-El código del Programa se publica bajo la Licencia MIT (el archivo LICENSE). Las partes escritas por otros conservan sus propias licencias y avisos (el archivo THIRD_PARTY_NOTICES.md). El material que no es código, como la canción de demostración, su tablatura y su tapa, tiene su propia licencia, indicada junto a él.
+El código del Programa se publica bajo la Licencia MIT (el archivo LICENSE). Las partes escritas por otros, y los programas que traen los instaladores (uv y FFmpeg), conservan sus propias licencias y avisos (el archivo THIRD_PARTY_NOTICES.md). El material que no es código, como la canción de demostración, su tablatura y su tapa, tiene su propia licencia, indicada junto a él.
 
 Este aviso se suma a esas licencias y no quita ningún derecho que ellas den. Donde también hablan de garantía o de responsabilidad, se aplican todas las exclusiones y limitaciones de todas ellas.
 
@@ -184,7 +184,7 @@ El Programa no está afiliado a YouTube, a Google ni a ningún sitio al que pued
 
 ### 8. Servicios en línea
 
-Algunas funciones se comunican desde tu computadora con servicios de terceros cuando las usás: por ejemplo, LRCLIB para las letras, los publicadores de los modelos y Hugging Face para descargar modelos, PyPI para actualizar yt-dlp, y GitHub para descargar la canción de demostración. Esos servicios reciben lo que recibe cualquier sitio web (tu dirección IP y el pedido, como el nombre de un artista o el título de una canción) y lo tratan según sus propias condiciones y políticas de privacidad, que aceptás al usarlos.
+Algunas funciones se comunican desde tu computadora con servicios de terceros cuando las usás: por ejemplo, LRCLIB para las letras, los publicadores de los modelos y Hugging Face para descargar modelos, PyPI para actualizar yt-dlp, y GitHub para descargar la canción de demostración. Al instalar UnMIX también se descargan Python y las bibliotecas que usa desde sus publicadores (las versiones de Python en GitHub, PyPI y el sitio de descargas de PyTorch). Esos servicios reciben lo que recibe cualquier sitio web (tu dirección IP y el pedido, como el nombre de un artista o el título de una canción) y lo tratan según sus propias condiciones y políticas de privacidad, que aceptás al usarlos.
 
 El Autor no opera, no controla ni responde por esos servicios, su contenido, su disponibilidad ni lo que hagan con tus datos. Lo que devuelven (como las letras) pertenece a sus titulares y se te muestra solo para tu uso personal.
 

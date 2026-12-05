@@ -136,6 +136,33 @@ the [Socket.IO](https://socket.io) browser client, which carries the jobs' progr
 to the page. MIT License, Copyright (c) 2014-present Guillermo Rauch and Socket.IO
 contributors; the full text is in `LICENSE` next to it.
 
+## uv (in the installers)
+
+The installers (`scripts/build_installer.py`) carry the release 0.13.12 of
+[uv](https://github.com/astral-sh/uv), unchanged, which installs Python and the
+locked packages and starts the app: `uv/` in the installed copy. Dual licensed
+under the MIT License and the Apache License 2.0, Copyright (c) Astral Software
+Inc.; both texts are in its repository.
+
+## FFmpeg (in the installers)
+
+The installers carry `ffmpeg` and `ffprobe` from [FFmpeg](https://ffmpeg.org),
+unchanged, which the app runs as separate programs to read and write audio:
+`tools/` in the installed copy. FFmpeg is a trademark of Fabrice Bellard.
+
+- Windows: release 8.1.4, built by [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
+  (`ffmpeg-n8.1.4-win64-lgpl-8.1`), under the GNU Lesser General Public License
+  version 3; its text is `tools/FFMPEG-LICENSE.txt`. Source:
+  <https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz>, and the build's scripts and the
+  libraries it adds are in that repository at the same release.
+- macOS: release 9.1, built by [Martin Riedl](https://ffmpeg.martin-riedl.de), with
+  GPL components (x264, x265), so under the GNU General Public License version 3
+  (<https://www.gnu.org/licenses/gpl-3.0.txt>). Source:
+  <https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz>, and the build's scripts at
+  <https://git.martin-riedl.de/ffmpeg/build-script>.
+
+Their source can also be asked for by opening an issue in this project's repository.
+
 ## Fonts
 
 `src/stem_remover/static/vendor/fonts/` holds the page's fonts, under the SIL Open

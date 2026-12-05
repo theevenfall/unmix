@@ -26,7 +26,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from .paths import APP_NAME
+from .paths import APP_NAME, use_bundled_tools
 
 log = logging.getLogger(__name__)
 
@@ -311,6 +311,7 @@ def end_stale_server(port):
 def main():
     """Console entry point, `stem-remover`: for the launchers the splash comes
     up first, then the server is imported and started (server.main)."""
+    use_bundled_tools()
     # Werkzeug's reloader starts this again: one splash is enough.
     if wanted() and not os.environ.get("WERKZEUG_RUN_MAIN"):
         show_splash()
