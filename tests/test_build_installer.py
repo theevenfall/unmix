@@ -6,6 +6,7 @@ Building needs Inno Setup or macOS and the network: the Installers workflow does
 import importlib.util
 import io
 import re
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -137,7 +138,8 @@ def test_the_windows_uninstaller_offers_to_delete_the_library_folder():
 
     iss = (ROOT / "installer" / "windows" / "unmix.iss").read_text(encoding="utf-8")
     assert f"DelTree(ExpandConstant('{{localappdata}}\\{APP_NAME}')" in iss
-    # paths.work_dir() is <LOCALAPPDATA>\unmix\Cache\jobs: all of it under that folder.
-    cache = Path(Windows(APP_NAME, appauthor=False).user_cache_dir)
-    assert cache.parent.name == APP_NAME and cache.name == "Cache"
+    if sys.platform == "win32":  # platformdirs asks Windows itself for the folder
+        # paths.work_dir() is <LOCALAPPDATA>\unmix\Cache\jobs: all of it under that folder.
+        cache = Path(Windows(APP_NAME, appauthor=False).user_cache_dir)
+        assert cache.parent.name == APP_NAME and cache.name == "Cache"
     assert "MB_DEFBUTTON2" in iss  # No is the default
